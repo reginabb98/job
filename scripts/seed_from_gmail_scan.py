@@ -1408,6 +1408,10 @@ Scan history:
   - 2026-11-13 (afternoon rescan): 1 update, no new rows. Big
     Spaceship -- flipped Applied -> Rejected (generic decline, will
     keep her info on file).
+  - 2026-11-21 (midday rescan): 1 update, no new rows. L'Oreal
+    (Manager, Content Designer (Kiehl's)) -- flipped Applied ->
+    Rejected; the req itself was closed ("business needs ... have
+    evolved"), not a candidate-specific decline.
 
 Run `python scripts/seed_from_gmail_scan.py` once against an empty
 applications table; it will not create duplicates on repeat runs.
@@ -5016,10 +5020,13 @@ SEED_ROWS = [
     {
         "company": "L'Oreal",
         "position": "Manager, Content Designer (Kiehl's)",
-        "status": "Applied",
+        "status": "Rejected",
         "applied_date": "2026-10-16",
         "source": "Avature",
-        "notes": "Confirmed via L'Oreal's Avature-hosted auto-reply.",
+        "notes": "Confirmed via L'Oreal's Avature-hosted auto-reply. Rejected 2026-11-21: L'Oreal "
+                 "says \"business needs for this position have evolved, and the role is no longer "
+                 "active,\" so they closed the recruitment process -- not a candidate-specific decline, "
+                 "the req itself was pulled. Profile kept in their talent pool for 2 years.",
         "job_fit": "Unknown",
         "job_fit_notes": "Couldn't find a posting matching this exact title. Closest confirmed Kiehl's "
                          "postings found were \"Manager, E-commerce Content,\" \"Manager, Visual "

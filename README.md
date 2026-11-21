@@ -1395,6 +1395,10 @@ The rows in `scripts/seed_from_gmail_scan.py` came from exactly that:
 - **2026-11-13 (afternoon rescan)** — 1 update, no new rows. Big
   Spaceship — flipped Applied → Rejected (generic decline, will keep
   her info on file).
+- **2026-11-21 (midday rescan)** — 1 update, no new rows. L'Oreal
+  (Manager, Content Designer (Kiehl's)) — flipped Applied → Rejected;
+  the req itself was closed ("business needs ... have evolved"), not
+  a candidate-specific decline.
 
 LinkedIn's own "job alert" and "jobs similar to" emails were excluded from
 every scan since those are recommendations, not applications you submitted.
