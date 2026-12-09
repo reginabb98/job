@@ -26,6 +26,8 @@ _cache = None
 # 29 rate limit exceeded. Once we see one, skip every remaining lookup.
 FATAL_ERRORS = {10, 26, 29}
 _disabled_reason = None
+MAX_BLOCKED_IN_A_ROW = 5
+_consecutive_blocked = 0
 
 # Last.fm matches on exact spelling including diacritics — venues/our own
 # taste list often type these plain-ASCII, which returns empty results.
@@ -103,6 +105,20 @@ def _get_artist_info(artist_name: str):
                   "Concerts will have no Last.fm tags/taste matches until the "
                   "LASTFM_API_KEY secret is replaced with a working key.")
             return None
+        global _consecutive_blocked
+        if resp.status_code in (403, 429):
+            # A 403 without Last.fm's JSON error body means something in front
+            # of the API (CDN / bot protection) refused the request — e.g. it
+            # blocks the cloud servers GitHub Actions runs on. Give it a few
+            # tries in case it's momentary, then stop and show what came back.
+            _consecutive_blocked += 1
+            if _consecutive_blocked >= MAX_BLOCKED_IN_A_ROW:
+                snippet = " ".join(resp.text.split())[:300]
+                _disabled_reason = (f"HTTP {resp.status_code} on {_consecutive_blocked} lookups in a row "
+                                    f"(not a Last.fm key error). Server said: {snippet!r}")
+                print(f"[lastfm] DISABLED for this run — {_disabled_reason}")
+            return None
+        _consecutive_blocked = 0
         resp.raise_for_status()
         artist = data.get("artist")
         if artist:
