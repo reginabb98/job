@@ -19,8 +19,8 @@
     --faint: #6f6770;
     --accent: #a9c9a4;          /* recs */
     --accent-soft: rgba(169, 201, 164, 0.14);
-    --gold: #f2bd52;            /* your own artists */
-    --gold-soft: rgba(242, 189, 82, 0.14);
+    --gold: #f4d35e;            /* your own artists */
+    --gold-soft: rgba(244, 211, 94, 0.13);
     --movie: #8fb4e6;
     --chip-on: #e8f19a;
     --chip-on-text: #16140f;
@@ -373,7 +373,7 @@
   .cal-item .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
   .cal-item.rec { border-color: rgba(169,201,164,.4); }
   .cal-item.rec .dot { background: var(--accent); }
-  .cal-item.mine { border-color: rgba(242,189,82,.6); background: var(--gold-soft); }
+  .cal-item.mine { border-color: rgba(244,211,94,.6); background: var(--gold-soft); }
   .cal-item.mine .dot { background: var(--gold); }
   .cal-item.movie .dot { background: var(--movie); }
   .cal-item.plain { background: none; }
@@ -485,6 +485,15 @@ function hue(s) { let h = 0; for (const c of s || "") h = (h * 31 + c.charCodeAt
 const spotify = n => `<a href="https://open.spotify.com/search/${encodeURIComponent(n)}" target="_blank" rel="noopener">${esc(n)}</a>`;
 
 function isMine(e) { return ["loved", "exploring", "casual", "throwback_vibe"].includes(e.taste_flag); }
+// Yellow = most recommended: your own artists plus the ~20 highest-scoring picks.
+const TOP_N = 20;
+let topCut = Infinity;
+function computeTopCut() {
+  const scores = allEvents.filter(e => e.type === "concert" && e.taste_flag === "similar" && e.date >= today())
+    .map(e => e.rec_score || 0).sort((a, b) => b - a);
+  topCut = scores.length ? scores[Math.min(TOP_N, scores.length) - 1] : Infinity;
+}
+function isTop(e) { return isMine(e) || (e.type === "concert" && e.taste_flag === "similar" && (e.rec_score || 0) >= topCut); }
 function isRec(e) {
   if (e.type === "concert") return !!e.taste_flag;
   return MOVIE_REC.includes(e.movie_taste_flag);
@@ -620,7 +629,7 @@ function weekHtml(list) {
 }
 
 function calItemHtml(e) {
-  const mine = isMine(e), rec = isRec(e);
+  const mine = isTop(e), rec = isRec(e);
   const cls = ["cal-item", mine ? "mine" : rec ? "rec" : "plain", e.type === "movie" ? "movie" : ""].join(" ");
   const why = rec ? whyText(e) : "";
   const img = rec && tab !== "going" ? imageOf(e) : null;
@@ -692,8 +701,8 @@ function pickHtml(e) {
   const imgHtml = img
     ? `<img src="${esc(img)}" loading="lazy" alt="" onerror="this.remove()">`
     : `<div class="initial">${esc(name.trim()[0] || "♪")}</div>`;
-  const strong = e.rec_strength === "strong" || gold;
-  const badge = gold ? `<span class="badge-top gold">★ Yours</span>` : strong ? `<span class="badge-top">Strong match</span>` : "";
+  const top = isTop(e);
+  const badge = gold ? `<span class="badge-top gold">★ Yours</span>` : top ? `<span class="badge-top gold">★ Top pick</span>` : "";
   return `<details class="pick">
     <summary>
       <div class="pick-img" style="--hue1:hsl(${h},35%,28%);--hue2:hsl(${(h + 60) % 360},30%,14%)">
@@ -704,7 +713,7 @@ function pickHtml(e) {
           <div class="pick-where">${esc(e.time || "")} · ${whereText(e)}</div>
         </div>
       </div>
-      <div class="pick-body"><div class="why${gold ? " gold" : ""}">${whyText(e)}</div></div>
+      <div class="pick-body"><div class="why${top ? " gold" : ""}">${whyText(e)}</div></div>
     </summary>
     ${detailHtml(e)}
   </details>`;
@@ -712,7 +721,7 @@ function pickHtml(e) {
 
 function rowHtml(e) {
   const img = imageOf(e);
-  const cls = ["row", isMine(e) ? "mine" : isRec(e) ? "rec" : "", e.low_profile ? "low" : ""].join(" ");
+  const cls = ["row", isTop(e) ? "mine" : isRec(e) ? "rec" : "", e.low_profile ? "low" : ""].join(" ");
   const why = whyText(e);
   const dateBit = sortNearest || tab === "going" ? `${shortDate(e.date)}<br>` : "";
   return `<details class="${cls}">
@@ -722,7 +731,7 @@ function rowHtml(e) {
       <div class="info">
         <div class="name">${esc(displayName(e))}${e.type === "movie" && e.year ? ` <span style="color:var(--faint);font-weight:400">${esc(e.year)}</span>` : ""}</div>
         <div class="where">${whereText(e)}</div>
-        ${why ? `<div class="why${isMine(e) ? " gold" : ""}">${why}</div>` : ""}
+        ${why ? `<div class="why${isTop(e) ? " gold" : ""}">${why}</div>` : ""}
       </div>
       <div class="acts">${actionsHtml(e)}</div>
     </summary>
@@ -845,6 +854,7 @@ fetch("data/events.json", { cache: "no-cache" })
   .then(r => r.json())
   .then(data => {
     allEvents = data.events;
+    computeTopCut();
     const updated = new Date(data.generated_at);
     const venues = new Set(allEvents.map(e => e.venue)).size;
     document.getElementById("meta").innerHTML = `${venues} venues<br>updated ${updated.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${updated.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
