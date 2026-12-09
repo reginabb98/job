@@ -2,984 +2,713 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NYC Shows &amp; Movies</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#141118">
+<title>NYC Shows</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,650;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #18151c;
-    --bg-card: #211d27;
-    --bg-card-hover: #2a2530;
-    --border: #38323f;
-    --text: #efe9e2;
-    --text-dim: #a89f9a;
-    --accent: #ff9776;
-    --loved: #f0b64a;
-    --exploring: #6bbcae;
-    --throwback: #b79ddb;
-    --casual: #9cb886;
-    --movie: #86aee0;
-    --pill-active-bg: #d9eb8c;
-    --pill-active-text: #17151b;
+    --bg: #141118;
+    --bg-raised: #1d1922;
+    --bg-hover: #25202b;
+    --line: #2f2936;
+    --text: #f3eee8;
+    --dim: #a39a96;
+    --faint: #6f6770;
+    --accent: #ff8f6b;          /* recs */
+    --accent-soft: rgba(255, 143, 107, 0.14);
+    --gold: #f2bd52;            /* your own artists */
+    --gold-soft: rgba(242, 189, 82, 0.14);
+    --movie: #8fb4e6;
+    --chip-on: #e8f19a;
+    --chip-on-text: #16140f;
+    --radius: 16px;
   }
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
-    background-color: var(--bg);
-    background-image:
-      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-    background-size: 28px 28px;
+    background: var(--bg);
     color: var(--text);
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 15px;
     line-height: 1.4;
   }
-  header {
-    padding: 28px 20px 14px;
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    background: var(--bg);
-    z-index: 10;
+  a { color: inherit; }
+  button { font-family: inherit; }
+
+  /* ---------- header ---------- */
+  .top {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 22px 16px 0;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
   }
   h1 {
-    margin: 0 0 6px;
+    margin: 0;
     font-family: "Fraunces", Georgia, serif;
-    font-weight: 600;
+    font-weight: 650;
     font-size: 30px;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
-  .meta { color: var(--text-dim); font-size: 12px; }
+  h1 em { font-style: italic; font-weight: 500; color: var(--accent); }
+  .meta { color: var(--faint); font-size: 12px; text-align: right; }
 
-  .controls {
+  .tabs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    gap: 4px;
     margin-top: 16px;
+    padding: 4px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
   }
-  .chip {
-    padding: 6px 13px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text-dim);
-    font-size: 13px;
-    cursor: pointer;
-    user-select: none;
-    white-space: nowrap;
-    transition: background 0.12s ease, border-color 0.12s ease;
-  }
-  .chip.active {
-    border-color: var(--pill-active-bg);
-    color: var(--pill-active-text);
-    background: var(--pill-active-bg);
-    font-weight: 600;
-  }
-  .time-select {
-    padding: 6px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text);
-    font-size: 13px;
-    font-family: inherit;
-  }
-  .chip.venue.active { border-color: var(--exploring); background: #1b3430; color: var(--exploring); }
-
-  main { max-width: 720px; margin: 0 auto; padding: 20px 20px 60px; }
-
-  .week-heading {
-    font-family: "Fraunces", Georgia, serif;
-    font-style: italic;
-    font-size: 18px;
-    color: var(--text);
-    margin: 32px 0 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
-  }
-  .day-heading {
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-weight: 600;
-    color: var(--text-dim);
-    margin: 18px 0 8px;
-  }
-  .day-heading .day-date { font-weight: 400; margin-left: 6px; }
-
-  .event {
-    position: relative;
-    display: block;
-    padding: 12px 14px;
-    margin-bottom: 8px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text);
-    overflow: hidden;
-    transition: background 0.12s ease, box-shadow 0.12s ease;
-  }
-  .event::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 26px;
-    height: 26px;
-    background: var(--corner-color, transparent);
-    clip-path: polygon(100% 0, 0 0, 100% 100%);
-  }
-  .event:hover { background: var(--bg-card-hover); box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
-  .event[open] { background: var(--bg-card-hover); }
-  .event.flag-loved { border-left: 3px solid var(--loved); }
-  .event.flag-exploring { border-left: 3px solid var(--exploring); }
-  .event.flag-throwback_vibe { border-left: 3px solid var(--throwback); }
-  .event.flag-casual { border-left: 3px solid var(--casual); }
-  .event.flag-genre_match { border-left: 3px solid var(--exploring); }
-  .event.flag-discover { border-left: 3px solid var(--movie); }
-  .event.type-movie { border-left-color: var(--movie); }
-  .event.low-profile { opacity: 0.55; }
-
-  .event summary {
-    cursor: pointer;
-    list-style: none;
-  }
-  .event summary::-webkit-details-marker { display: none; }
-
-  .event-row {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .event-thumb-col {
-    flex: 0 0 auto;
-    width: 56px;
-    text-align: center;
-  }
-  .event-thumb {
-    width: 56px;
-    height: 56px;
-    border-radius: 6px;
-    overflow: hidden;
-    background: var(--border);
-  }
-  .event-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .event-thumb-caption {
-    margin-top: 3px;
-    font-size: 9.5px;
-    font-weight: 600;
-    line-height: 1.2;
-    word-break: break-word;
-  }
-  .event-main { flex: 1 1 auto; min-width: 0; }
-
-  .event-top {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    align-items: baseline;
-  }
-  .event-name { font-size: 15px; font-weight: 600; }
-  .event-time { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
-  .event-sub {
-    margin-top: 4px;
-    font-size: 12.5px;
-    color: var(--text-dim);
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .venue-name {
-    font-weight: 600;
-    padding: 1px 8px;
-    border-radius: 999px;
-  }
-  .pop-badge {
-    display: inline-block;
-    padding: 2px 9px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 600;
-    color: #fff;
-  }
-  .badge {
-    display: inline-block;
-    padding: 2px 9px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 600;
-  }
-  .badge-loved { background: #f7e6c4; color: #93691a; }
-  .badge-exploring { background: #dcede8; color: #2f6459; }
-  .badge-throwback_vibe { background: #eae1f2; color: #6b4c8f; }
-  .badge-casual { background: #e6ead9; color: #4d5c3e; }
-  .badge-movie { background: #dde9f3; color: #345f8a; }
-  .badge-favorite { background: #f7e6c4; color: #93691a; }
-  .badge-want_to_see { background: #dde9f3; color: #345f8a; }
-  .badge-avoid { background: #f6ded7; color: #a8503a; }
-  .badge-genre_match { background: #dcede8; color: #2f6459; }
-  .badge-discover { background: #dde9f3; color: #345f8a; }
-
-  .event-year { color: var(--text-dim); font-weight: 400; }
-  .event-time-row { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-  .going-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 17px;
-    padding: 0;
-    line-height: 1;
-    color: var(--text-dim);
-  }
-  .going-btn.active { color: var(--loved); }
-  .vibe-note {
-    margin-top: 4px;
-    font-family: "Fraunces", Georgia, serif;
-    font-style: italic;
-    font-size: 12.5px;
-    color: var(--text-dim);
-  }
-  .genre-line {
-    margin-top: 3px;
-    font-size: 12px;
-    color: var(--text-dim);
-  }
-  .event-emoji { margin-right: 4px; }
-  .tap-hint {
-    color: var(--text-dim);
-    font-size: 11px;
-    opacity: 0.7;
-  }
-
-  .event-detail {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--border);
-    font-size: 13px;
-  }
-  .event-detail .overview {
-    margin: 0 0 8px;
-    line-height: 1.55;
-    color: var(--text);
-  }
-  .artist-link {
-    color: var(--exploring);
-    text-decoration: underline;
-    text-decoration-style: dotted;
-  }
-  .artist-link:hover { color: var(--text); }
-  .event-detail .detail-row {
-    margin: 4px 0;
-    color: var(--text-dim);
-  }
-  .event-detail .detail-row strong { color: var(--text); font-weight: 600; }
-  .event-detail .tag-chip {
-    display: inline-block;
-    padding: 1px 8px;
-    margin: 2px 3px 2px 0;
-    border-radius: 999px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    font-size: 11px;
-    color: var(--text-dim);
-  }
-  .ticket-link {
-    display: inline-block;
-    margin-top: 10px;
-    font-weight: 600;
-    color: var(--accent);
-  }
-
-  .more-filters-toggle {
-    display: inline-block;
-    margin-top: 10px;
-    font-size: 12px;
-    color: var(--text-dim);
-    text-decoration: underline;
-    cursor: pointer;
-    user-select: none;
-  }
-  .more-filters { display: none; }
-  .more-filters.open { display: block; }
-
-  .legend {
-    margin-top: 14px;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-    font-size: 11.5px;
-    color: var(--text-dim);
-  }
-  .legend-title { font-weight: 600; margin-bottom: 6px; color: var(--text); }
-  .legend-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
-  .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
-
-  .show-more-week {
-    display: block;
-    width: 100%;
-    margin: 20px 0;
-    padding: 10px;
-    text-align: center;
+  .tab {
+    flex: 1 1 0;
+    padding: 9px 6px;
+    border: 0;
     border-radius: 10px;
-    border: 1px dashed var(--border);
     background: transparent;
-    color: var(--text-dim);
-    font-size: 13px;
-    font-family: inherit;
+    color: var(--dim);
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
   }
-  .show-more-week:hover { background: var(--bg-card); color: var(--text); }
+  .tab .n { font-weight: 500; opacity: 0.7; margin-left: 4px; font-size: 12px; }
+  .tab.active { background: var(--text); color: var(--bg); }
 
-  /* --- Tapped In-style concert browsing: day strip, facet chips, time slots --- */
   .day-strip {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: linear-gradient(var(--bg) 82%, transparent);
     display: flex;
     gap: 6px;
-    margin-top: 14px;
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 2px;
+    padding: 12px 16px 10px;
+    margin: 0 auto;
+    max-width: 760px;
   }
   .day-strip::-webkit-scrollbar { display: none; }
-  .day-btn {
+  .day {
     flex: 0 0 auto;
-    min-width: 58px;
-    padding: 6px 8px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
+    min-width: 56px;
+    padding: 7px 9px 6px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-raised);
     color: var(--text);
-    font-family: inherit;
     text-align: center;
     cursor: pointer;
     line-height: 1.15;
   }
-  .day-btn .dow { display: block; font-size: 13px; font-weight: 600; }
-  .day-btn .rel { display: block; font-size: 10.5px; color: var(--text-dim); margin-top: 1px; }
-  .day-btn.active { background: var(--pill-active-bg); border-color: var(--pill-active-bg); color: var(--pill-active-text); }
-  .day-btn.active .rel { color: var(--pill-active-text); opacity: 0.75; }
+  .day b { display: block; font-size: 13px; }
+  .day span { display: block; font-size: 10.5px; color: var(--dim); margin-top: 2px; }
+  .day i { display: block; font-style: normal; font-size: 10px; margin-top: 3px; color: var(--accent); min-height: 12px; }
+  .day.active { background: var(--chip-on); border-color: var(--chip-on); color: var(--chip-on-text); }
+  .day.active span, .day.active i { color: var(--chip-on-text); opacity: 0.75; }
+  .day.empty { opacity: 0.4; }
 
-  .facets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .facet {
-    padding: 4px 10px;
+  .toolbar {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .pill {
+    padding: 5px 11px;
     border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text);
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--dim);
     font-size: 12.5px;
     cursor: pointer;
-    user-select: none;
     white-space: nowrap;
   }
-  .facet .n { color: var(--text-dim); margin-left: 5px; font-variant-numeric: tabular-nums; }
-  .facet.active { background: var(--accent); border-color: var(--accent); color: #1b1410; font-weight: 600; }
-  .facet.active .n { color: #1b1410; opacity: 0.7; }
-  .facet.more { color: var(--text-dim); border-style: dashed; }
-  .facet.clear { color: var(--accent); border-color: transparent; background: transparent; }
+  .pill.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .pill.ghost { border-style: dashed; }
+  select.pill { appearance: none; -webkit-appearance: none; padding-right: 22px;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23a39a96'/%3E%3C/svg%3E") no-repeat right 9px center; }
 
-  .day-count { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; opacity: 0.8; }
-  .time-slot {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--text-dim);
-    margin: 12px 0 6px 2px;
-    font-variant-numeric: tabular-nums;
+  .filters-panel {
+    display: none;
+    max-width: 760px;
+    margin: 8px auto 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
   }
-  .tag-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-  .tag-pill {
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: var(--bg);
-    border: 1px solid var(--border);
+  .filters-panel.open { display: block; }
+  .filters-panel h4 { margin: 10px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
+  .filters-panel h4:first-child { margin-top: 0; }
+  .filters-panel .wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* ---------- list ---------- */
+  main { max-width: 760px; margin: 0 auto; padding: 4px 16px 80px; }
+
+  .day-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 26px 0 10px;
+  }
+  .day-head h2 {
+    margin: 0;
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 650;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+  }
+  .day-head .date { color: var(--dim); font-size: 13px; }
+  .day-head .count { margin-left: auto; color: var(--faint); font-size: 12px; }
+  .section-label {
+    margin: 18px 0 8px;
     font-size: 11px;
-    color: var(--text-dim);
-  }
-  .borough-note { color: var(--text-dim); font-size: 11.5px; }
-  /* the time-slot header already says when — don't repeat it on every card */
-  main.concert-view .event-time { display: none; }
-
-  @media (max-width: 520px) {
-    header { position: static; padding: 18px 14px 10px; }
-    h1 { font-size: 25px; }
-    main { padding: 12px 12px 60px; }
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--faint);
   }
 
-  .empty { color: var(--text-dim); padding: 40px 0; text-align: center; }
-  .load-err { color: var(--accent); padding: 20px; }
+  /* big rec cards */
+  .picks { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 620px) { .picks { grid-template-columns: 1fr 1fr; } }
+  .pick {
+    position: relative;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+  }
+  .pick summary { list-style: none; cursor: pointer; display: block; }
+  .pick summary::-webkit-details-marker { display: none; }
+  .pick-img {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(135deg, var(--hue1, #3a2b3f), var(--hue2, #1d1922));
+  }
+  .pick-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pick-img::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 45%, rgba(10, 8, 12, 0.88));
+  }
+  .pick-img .initial {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 64px;
+    color: rgba(255,255,255,0.18);
+  }
+  .pick-over {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    z-index: 1;
+  }
+  .pick-name {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 650;
+    font-size: 21px;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-shadow: 0 1px 12px rgba(0,0,0,0.5);
+  }
+  .pick-where { margin-top: 3px; font-size: 13px; color: #e5ddd6; }
+  .pick-body { padding: 11px 14px 13px; }
+  .why { font-size: 13.5px; color: var(--accent); font-weight: 500; }
+  .why.gold { color: var(--gold); }
+  .why b { font-weight: 700; }
+  .badge-top {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 1;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--accent);
+    color: #1b120e;
+  }
+  .badge-top.gold { background: var(--gold); }
+  .card-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 0;
+    background: rgba(12, 10, 14, 0.55);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .icon-btn.on { background: var(--gold); color: #1b120e; }
+
+  /* compact rows */
+  .row {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+  .row summary { list-style: none; cursor: pointer; display: flex; gap: 12px; padding: 11px 0; align-items: center; }
+  .row summary::-webkit-details-marker { display: none; }
+  .row .time { flex: 0 0 58px; font-size: 12.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .row .thumb {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg-raised);
+  }
+  .row .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .row .info { flex: 1 1 auto; min-width: 0; }
+  .row .name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .where { font-size: 12.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .why { font-size: 12.5px; margin-top: 2px; }
+  .row.rec .name { color: var(--accent); }
+  .row.mine .name { color: var(--gold); }
+  .row .acts { display: flex; gap: 2px; flex: 0 0 auto; }
+  .row .icon-btn { background: transparent; color: var(--faint); width: 30px; height: 30px; font-size: 15px; backdrop-filter: none; }
+  .row .icon-btn.on { background: transparent; color: var(--gold); }
+  .row.low { opacity: 0.55; }
+
+  .detail {
+    padding: 2px 0 14px;
+    font-size: 13.5px;
+    color: var(--dim);
+  }
+  .pick .detail { padding: 0 14px 14px; }
+  .detail p { margin: 6px 0; line-height: 1.5; }
+  .detail strong { color: var(--text); font-weight: 600; }
+  .detail .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .btn {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--text);
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #1b120e; }
+  .tagchip { display: inline-block; padding: 1px 8px; margin: 2px 4px 2px 0; border-radius: 999px; border: 1px solid var(--line); font-size: 11.5px; }
+
+  .empty { color: var(--dim); padding: 50px 10px; text-align: center; line-height: 1.6; }
+  .more-btn {
+    display: block;
+    width: 100%;
+    margin: 22px 0;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--line);
+    background: transparent;
+    color: var(--dim);
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+  .load-err { color: var(--accent); padding: 24px 0; }
+
+  @media (max-width: 420px) {
+    h1 { font-size: 26px; }
+    .tab { font-size: 13px; padding: 9px 4px; }
+    .tab .n { display: none; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>NYC Shows &amp; Movies</h1>
-  <div class="meta" id="meta">loading...</div>
-  <div class="controls" id="type-controls"></div>
-  <div class="day-strip" id="day-strip"></div>
-  <div class="facets" id="borough-facets"></div>
-  <div class="facets" id="genre-facets"></div>
-  <div class="controls" id="movie-cutoff-row" style="align-items:center; margin-top:10px;">
-    <label for="movie-cutoff" style="font-size:13px;color:var(--text-dim);">🎬 Earliest movie time:</label>
-    <select id="movie-cutoff" class="time-select"></select>
+<div class="top">
+  <div class="brand">
+    <h1>NYC <em>Shows</em></h1>
+    <div class="meta" id="meta">loading…</div>
   </div>
-  <div class="more-filters-toggle" id="more-filters-toggle">more filters</div>
-  <div class="more-filters" id="more-filters">
-    <div class="controls" id="venue-controls"></div>
-    <div class="controls">
-      <div class="chip" id="toggle-low-profile">show small/unknown openers</div>
-      <div class="chip" id="toggle-genre-dislike">show electronic/house/dance shows</div>
-      <div class="chip" id="toggle-sort-distance">sort by train time (closest first)</div>
-    </div>
-    <div class="legend" id="popularity-legend"></div>
-  </div>
-</header>
+  <div class="tabs" id="tabs"></div>
+</div>
 
-<main id="main">
-  <div class="empty">loading events…</div>
-</main>
+<div class="day-strip" id="day-strip"></div>
+
+<div class="toolbar" id="toolbar"></div>
+<div class="filters-panel" id="filters-panel"></div>
+
+<main id="main"><div class="empty">loading shows…</div></main>
 
 <script>
-// Concerts first — it's the main thing this site is for.
-const TYPE_LABELS = { concert: "🎤 Concerts", recommended: "★ For You", movie: "🎬 Movies", going: "📌 Going", all: "All", hidden: "🚫 Hidden" };
-const BOROUGH_ORDER = ["Brooklyn", "Manhattan", "Queens"];
-const GENRES_SHOWN = 9; // the rest sit behind "+ N more"
-const FLAG_LABELS = { loved: "★ loved", exploring: "exploring", throwback_vibe: "vibe match", casual: "casual fan", genre_match: "genre match" };
-const MOVIE_FLAG_LABELS = { favorite: "★ favorite", loved: "loved it", want_to_see: "on watchlist", avoid: "you didn't love it", discover: "worth trying" };
-
-const TYPE_EMOJI = { movie: "🎬", concert: "🎤" };
-
-const POPULARITY_ORDER = ["Just starting out", "Building a following", "Well-established", "Well-known", "Major artist"];
-const REACH_ORDER = ["Rare / very niche", "Niche / arthouse", "Mid-size release", "Wide release", "Blockbuster"];
-const POPULARITY_COLORS = {
-  "Just starting out": "#8f8378",
-  "Building a following": "#3f8577",
-  "Well-established": "#3f6ea3",
-  "Well-known": "#7c5aa3",
-  "Major artist": "#b5791f",
-};
-const REACH_COLORS = {
-  "Rare / very niche": "#8f8378",
-  "Niche / arthouse": "#3f8577",
-  "Mid-size release": "#3f6ea3",
-  "Wide release": "#7c5aa3",
-  "Blockbuster": "#b5791f",
-};
-
-function venueHue(venue) {
-  let hash = 0;
-  for (let i = 0; i < venue.length; i++) hash = venue.charCodeAt(i) + ((hash << 5) - hash);
-  return Math.abs(hash) % 360;
-}
-function venueColor(venue) { return `hsl(${venueHue(venue)}, 60%, 72%)`; }
-function venueColorBg(venue) { return `hsl(${venueHue(venue)}, 35%, 20%)`; }
-
-function isRecommended(e) {
-  if (e.taste_flag) return true;
-  if (["favorite", "loved", "want_to_see", "discover"].includes(e.movie_taste_flag)) return true;
-  return false;
-}
-
-const MOVIE_CUTOFF_OPTIONS = [
-  { label: "Any time", minutes: 0 },
-  { label: "12:00 PM", minutes: 12 * 60 },
-  { label: "1:00 PM", minutes: 13 * 60 },
-  { label: "2:00 PM", minutes: 14 * 60 },
-  { label: "3:00 PM", minutes: 15 * 60 },
-  { label: "4:00 PM", minutes: 16 * 60 },
-  { label: "5:00 PM", minutes: 17 * 60 },
-  { label: "6:00 PM", minutes: 18 * 60 },
-  { label: "7:00 PM", minutes: 19 * 60 },
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+const TABS = [
+  { id: "foryou", label: "★ For You" },
+  { id: "concert", label: "Concerts" },
+  { id: "movie", label: "Movies" },
+  { id: "going", label: "Going" },
 ];
+const MOVIE_FLAGS = { favorite: "One of your favorites", loved: "You loved this", want_to_see: "On your watchlist", discover: "Worth trying", avoid: "You didn't love this" };
+const MOVIE_REC = ["favorite", "loved", "want_to_see", "discover"];
+const MOVIE_CUTOFFS = [["Any time", 0], ["After noon", 720], ["After 3 PM", 900], ["After 4 PM", 960], ["After 5 PM", 1020], ["After 6 PM", 1080], ["After 7 PM", 1140]];
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
 
 let allEvents = [];
-let activeType = "concert";
-let selectedDay = null;          // null = every upcoming day; else "YYYY-MM-DD"
-let activeBoroughs = new Set();
-let activeGenres = new Set();
-let showAllGenres = false;
-let activeVenues = new Set();
-let showLowProfile = false;
-let showGenreDislike = false;
-let movieCutoffMinutes = parseInt(localStorage.getItem("nyc-events-movie-cutoff") ?? "960", 10); // default 4:00 PM
-let weeksToShow = 1;
-let sortByDistance = false;
-let goingIds = new Set(JSON.parse(localStorage.getItem("nyc-events-going") || "[]"));
-let dismissedIds = new Set(JSON.parse(localStorage.getItem("nyc-events-dismissed") || "[]"));
+let tab = "foryou";
+let day = null;                // null = all upcoming, else YYYY-MM-DD
+let daysShown = 7;             // "all upcoming" paging
+let picksOnly = false;         // Concerts tab: only recs
+let showSmall = false;
+let showClub = false;
+let sortNearest = false;
+let venueFilter = new Set();
+let boroughFilter = new Set();
+let movieCutoff = store.get("nyc-events-movie-cutoff", 960);
+let going = new Set(store.get("nyc-events-going", []));
+let hidden = new Set(store.get("nyc-events-dismissed", []));
+let showHidden = false;
 
-function toggleGoing(id) {
-  if (goingIds.has(id)) goingIds.delete(id); else goingIds.add(id);
-  localStorage.setItem("nyc-events-going", JSON.stringify([...goingIds]));
-  render();
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const localDate = d => d.toLocaleDateString("en-CA");
+const today = () => localDate(new Date());
+function addDays(ds, n) { const d = new Date(ds + "T12:00:00"); d.setDate(d.getDate() + n); return localDate(d); }
+function dayName(ds) {
+  if (ds === today()) return "Tonight";
+  if (ds === addDays(today(), 1)) return "Tomorrow";
+  return new Date(ds + "T12:00:00").toLocaleDateString("en-US", { weekday: "long" });
+}
+const shortDate = ds => new Date(ds + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+function hue(s) { let h = 0; for (const c of s || "") h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 360; }
+const spotify = n => `<a href="https://open.spotify.com/search/${encodeURIComponent(n)}" target="_blank" rel="noopener">${esc(n)}</a>`;
+
+function isMine(e) { return ["loved", "exploring", "casual", "throwback_vibe"].includes(e.taste_flag); }
+function isRec(e) {
+  if (e.type === "concert") return !!e.taste_flag;
+  return MOVIE_REC.includes(e.movie_taste_flag);
+}
+function recRank(e) {
+  if (e.taste_flag === "loved") return 1000;
+  if (isMine(e)) return 900;
+  return e.rec_score || (e.type === "movie" ? 1 : 0);
 }
 
-function toggleDismissed(id) {
-  if (dismissedIds.has(id)) dismissedIds.delete(id); else dismissedIds.add(id);
-  localStorage.setItem("nyc-events-dismissed", JSON.stringify([...dismissedIds]));
-  render();
+function whyText(e) {
+  if (e.type === "movie") return MOVIE_FLAGS[e.movie_taste_flag] ? esc(MOVIE_FLAGS[e.movie_taste_flag]) + (e.movie_rating ? ` · you gave it ${e.movie_rating}★` : "") : "";
+  if (e.taste_flag === "loved") return `★ One of your favorite artists`;
+  if (isMine(e)) return `In your taste profile`;
+  if (e.taste_flag === "similar" && e.similar_artists?.length) {
+    const who = e.similar_artists.slice(0, 2).map(a => `<b>${esc(a)}</b>`).join(" & ");
+    const opener = e.matched_artist && e.display_name && e.matched_artist !== e.display_name ? ` (${esc(e.matched_artist)} is on the bill)` : "";
+    return `Like ${who}${opener}`;
+  }
+  return "";
+}
+function whereText(e) {
+  const bits = [e.venue];
+  if (e.neighborhood) bits.push(e.neighborhood.split(" / ")[0]);
+  else if (e.borough) bits.push(e.borough);
+  if (e.transit_min) bits.push(`~${e.transit_min} min`);
+  return bits.map(esc).join(" · ");
+}
+function displayName(e) { return e.type === "concert" ? (e.display_name || e.name) : e.name; }
+function imageOf(e) { return e.type === "movie" ? (e.movie_poster || e.image) : e.image; }
+
+// ---------------------------------------------------------------------------
+// Filtering
+// ---------------------------------------------------------------------------
+function baseFilter(e) {
+  if (e.date < today()) return false;
+  if (tab === "going") return going.has(e.id);
+  if (showHidden) return hidden.has(e.id);
+  if (hidden.has(e.id)) return false;
+  if (tab === "concert" && e.type !== "concert") return false;
+  if (tab === "movie" && e.type !== "movie") return false;
+  if (tab === "foryou" && !isRec(e)) return false;
+  if (tab === "concert" && picksOnly && !isRec(e)) return false;
+  if (e.type === "concert") {
+    if (!showSmall && e.low_profile) return false;
+    if (!showClub && e.genre_dislike) return false;
+  }
+  if (e.type === "movie" && movieCutoff && e.time_minutes < movieCutoff) return false;
+  if (venueFilter.size && !venueFilter.has(e.venue)) return false;
+  if (boroughFilter.size && !boroughFilter.has(e.borough)) return false;
+  return true;
 }
 
-function dayLabel(dateStr) {
-  const d = new Date(dateStr + "T12:00:00");
-  return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+function dedupeMovies(list) {
+  // For You: one card per film per venue (its next showing), not every showtime.
+  const seen = new Set();
+  return list.filter(e => {
+    if (e.type !== "movie") return true;
+    const k = e.name + "|" + e.venue;
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
 }
 
-function weekLabel(dateStr) {
-  const d = new Date(dateStr + "T12:00:00");
-  const day = (d.getDay() + 6) % 7; // Mon=0
-  const monday = new Date(d); monday.setDate(d.getDate() - day);
-  const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
-  const fmt = (x) => x.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  return `Week of ${fmt(monday)} – ${fmt(sunday)}`;
-}
-
-function weekKey(dateStr) {
-  const d = new Date(dateStr + "T12:00:00");
-  const day = (d.getDay() + 6) % 7;
-  const monday = new Date(d); monday.setDate(d.getDate() - day);
-  return monday.toISOString().slice(0, 10);
-}
-
-function updateMoreFiltersIndicator() {
-  const active = activeVenues.size > 0 || showLowProfile || showGenreDislike || movieCutoffMinutes > 0 || sortByDistance;
-  const toggle = document.getElementById("more-filters-toggle");
-  const panelOpen = document.getElementById("more-filters").classList.contains("open");
-  const base = panelOpen ? "hide filters" : "more filters";
-  toggle.textContent = active ? `${base} •` : base;
-}
-
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
 function render() {
-  updateMoreFiltersIndicator();
+  let list = allEvents.filter(baseFilter);
+  if (tab === "foryou") list = dedupeMovies(list);
+
+  renderTabs();
+  renderDays(list);
+  renderToolbar();
+  if (day) list = list.filter(e => e.date === day);
+
   const main = document.getElementById("main");
-  main.classList.toggle("concert-view", activeType === "concert" && !sortByDistance);
-  document.getElementById("movie-cutoff-row").style.display =
-    ["movie", "all", "recommended"].includes(activeType) ? "" : "none";
-  let events;
-  if (activeType === "hidden") {
-    events = allEvents.filter(e => dismissedIds.has(e.id));
-  } else if (activeType === "recommended") {
-    events = allEvents.filter(isRecommended).filter(e => !dismissedIds.has(e.id));
-    // one card per movie+venue (the soonest showtime) — a film playing 5x
-    // this week shouldn't flood the curated view with repeats
-    const seenMovie = new Set();
-    events = events.filter(e => {
-      if (e.type !== "movie") return true;
-      const key = e.name + "|" + e.venue;
-      if (seenMovie.has(key)) return false;
-      seenMovie.add(key);
-      return true;
-    });
-  } else if (activeType === "going") {
-    events = allEvents.filter(e => goingIds.has(e.id));
-  } else {
-    events = allEvents.filter(e => (activeType === "all" || e.type === activeType) && !dismissedIds.has(e.id));
-  }
-  if (activeVenues.size > 0) events = events.filter(e => activeVenues.has(e.venue));
-  if (!showLowProfile) events = events.filter(e => !e.low_profile);
-  if (!showGenreDislike) events = events.filter(e => !e.genre_dislike);
-  if (movieCutoffMinutes > 0) events = events.filter(e => e.type !== "movie" || e.time_minutes >= movieCutoffMinutes);
+  if (!list.length) { main.innerHTML = `<div class="empty">${emptyMessage()}</div>`; return; }
 
-  // Day strip -> borough chips -> genre chips. Each chip's count reflects the
-  // other active filters, so the numbers always match what you'd get.
-  const today = localDateStr(new Date());
-  events = events.filter(e => e.date >= today);
-  buildDayStrip(events, today);
-  if (selectedDay) events = events.filter(e => e.date === selectedDay);
-  const inGenres = e => activeGenres.size === 0 || (e.genres || []).some(g => activeGenres.has(g));
-  const inBoroughs = e => activeBoroughs.size === 0 || activeBoroughs.has(e.borough);
-  buildFacets(events.filter(inGenres), events.filter(inBoroughs));
-  events = events.filter(e => inGenres(e) && inBoroughs(e));
-
-  if (sortByDistance) {
-    events = [...events].sort((a, b) => (a.transit_min ?? 999) - (b.transit_min ?? 999));
-  }
-
-  if (events.length === 0) {
-    let msg = "nothing matches these filters";
-    if (activeType === "going") msg = "nothing flagged yet — tap ☆ on a listing to add it here";
-    if (activeType === "hidden") msg = "nothing hidden — tap ✕ on a listing you're not interested in";
-    main.innerHTML = `<div class="empty">${msg}</div>`;
+  if (sortNearest) {
+    list = [...list].sort((a, b) => (a.transit_min ?? 999) - (b.transit_min ?? 999) || a.date.localeCompare(b.date));
+    main.innerHTML = list.slice(0, 200).map(rowHtml).join("");
     return;
   }
 
-  if (sortByDistance) {
-    main.innerHTML = events.map(eventCard).join("");
-    return;
-  }
-
-  if (selectedDay) {
-    main.innerHTML = dayBlock(selectedDay, events);
-    return;
-  }
-
-  // group by week -> day
-  const weeks = {};
-  for (const e of events) {
-    const wk = weekKey(e.date);
-    weeks[wk] = weeks[wk] || {};
-    weeks[wk][e.date] = weeks[wk][e.date] || [];
-    weeks[wk][e.date].push(e);
-  }
-
-  const weekKeys = Object.keys(weeks).sort();
-  const visibleWeeks = weekKeys.slice(0, weeksToShow);
-
-  let html = "";
-  for (const wk of visibleWeeks) {
-    const firstDate = Object.keys(weeks[wk]).sort()[0];
-    html += `<div class="week-heading">${weekLabel(firstDate)}</div>`;
-    for (const day of Object.keys(weeks[wk]).sort()) {
-      html += dayBlock(day, weeks[wk][day]);
-    }
-  }
-  if (weekKeys.length > visibleWeeks.length) {
-    html += `<button class="show-more-week" id="show-more-week">Show next week (${weekKeys.length - visibleWeeks.length} more)</button>`;
-  }
+  const byDay = {};
+  for (const e of list) (byDay[e.date] ||= []).push(e);
+  const days = Object.keys(byDay).sort();
+  const visible = day ? days : days.slice(0, daysShown);
+  let html = visible.map(d => dayHtml(d, byDay[d])).join("");
+  if (!day && days.length > visible.length) html += `<button class="more-btn" id="more">Show more days (${days.length - visible.length} left)</button>`;
   main.innerHTML = html;
-
-  const moreBtn = document.getElementById("show-more-week");
-  if (moreBtn) moreBtn.onclick = () => { weeksToShow++; render(); };
+  const more = document.getElementById("more");
+  if (more) more.onclick = () => { daysShown += 7; render(); };
 }
 
-function localDateStr(d) {
-  return d.toLocaleDateString("en-CA"); // YYYY-MM-DD in the viewer's timezone
+function emptyMessage() {
+  if (tab === "going") return "Nothing saved yet.<br>Tap ☆ on any show to keep it here.";
+  if (showHidden) return "Nothing hidden.";
+  if (tab === "foryou") return day ? "No picks for this day.<br>Try <b>Concerts</b> to see everything on." : "No picks right now.";
+  return "Nothing matches these filters.";
 }
 
-// One day's listings. In the concert view, shows that start at the same time
-// sit under a shared time header (like a club calendar) instead of each card
-// repeating it.
-function dayBlock(day, dayEvents) {
-  const label = dayLabel(day);
-  const n = dayEvents.length;
-  const noun = activeType === "movie" ? "showing" : activeType === "concert" ? "show" : "event";
-  let html = `<div class="day-heading">${label.split(",")[0]}<span class="day-date">${label.split(",").slice(1).join(",")}</span><span class="day-count">· ${n} ${noun}${n === 1 ? "" : "s"}</span></div>`;
-  if (activeType !== "concert") return html + dayEvents.map(eventCard).join("");
-  let lastTime = null;
-  for (const e of dayEvents) {
-    if (e.time !== lastTime) {
-      html += `<div class="time-slot">${escapeHtml(e.time || "Time TBA")}</div>`;
-      lastTime = e.time;
-    }
-    html += eventCard(e);
+function dayHtml(d, events) {
+  const head = `<div class="day-head"><h2>${dayName(d)}</h2><span class="date">${shortDate(d)}</span><span class="count">${events.length} ${tab === "movie" ? "showing" : "show"}${events.length === 1 ? "" : "s"}</span></div>`;
+
+  if (tab === "foryou") {
+    const concerts = events.filter(e => e.type === "concert").sort((a, b) => recRank(b) - recRank(a) || a.time_minutes - b.time_minutes);
+    const films = events.filter(e => e.type === "movie").sort((a, b) => a.time_minutes - b.time_minutes);
+    let h = head;
+    if (concerts.length) h += `<div class="picks">${concerts.map(pickHtml).join("")}</div>`;
+    if (films.length) h += `<div class="section-label">Films for you</div>${films.map(rowHtml).join("")}`;
+    return h;
   }
-  return html;
+
+  // Concerts / Movies / Going: compact time-ordered rows, recs bubble up as
+  // big cards at the top of each day so they're impossible to miss.
+  if (tab === "concert" && !picksOnly) {
+    const picks = events.filter(isRec).sort((a, b) => recRank(b) - recRank(a));
+    const rest = events.filter(e => !isRec(e));
+    let h = head;
+    if (picks.length) h += `<div class="picks">${picks.map(pickHtml).join("")}</div><div class="section-label">Everything else</div>`;
+    return h + rest.map(rowHtml).join("");
+  }
+  return head + events.map(rowHtml).join("");
 }
 
-function buildDayStrip(events, today) {
-  const counts = {};
-  for (const e of events) counts[e.date] = (counts[e.date] || 0) + 1;
-  const btns = [`<button class="day-btn${selectedDay === null ? " active" : ""}" data-day=""><span class="dow">All</span><span class="rel">upcoming</span></button>`];
-  const base = new Date(today + "T12:00:00");
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(base); d.setDate(base.getDate() + i);
-    const ds = localDateStr(d);
-    const dow = d.toLocaleDateString("en-US", { weekday: "short" });
-    const rel = i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const n = counts[ds] || 0;
-    btns.push(`<button class="day-btn${selectedDay === ds ? " active" : ""}" data-day="${ds}"${n ? "" : ` style="opacity:.45"`}><span class="dow">${dow}</span><span class="rel">${rel}</span></button>`);
+function actionsHtml(e) {
+  const g = going.has(e.id), h = hidden.has(e.id);
+  return `<button class="icon-btn${g ? " on" : ""}" title="${g ? "Remove from Going" : "Save to Going"}" onclick="event.preventDefault();event.stopPropagation();toggle(going,'nyc-events-going','${e.id}')">${g ? "★" : "☆"}</button>` +
+         `<button class="icon-btn" title="${h ? "Unhide" : "Not interested"}" onclick="event.preventDefault();event.stopPropagation();toggle(hidden,'nyc-events-dismissed','${e.id}')">${h ? "↺" : "✕"}</button>`;
+}
+
+function pickHtml(e) {
+  const img = imageOf(e);
+  const name = displayName(e);
+  const gold = isMine(e);
+  const h = hue(e.venue);
+  const imgHtml = img
+    ? `<img src="${esc(img)}" loading="lazy" alt="" onerror="this.remove()">`
+    : `<div class="initial">${esc(name.trim()[0] || "♪")}</div>`;
+  const strong = e.rec_strength === "strong" || gold;
+  const badge = gold ? `<span class="badge-top gold">★ Yours</span>` : strong ? `<span class="badge-top">Strong match</span>` : "";
+  return `<details class="pick">
+    <summary>
+      <div class="pick-img" style="--hue1:hsl(${h},35%,28%);--hue2:hsl(${(h + 60) % 360},30%,14%)">
+        ${imgHtml}${badge}
+        <div class="card-actions">${actionsHtml(e)}</div>
+        <div class="pick-over">
+          <div class="pick-name">${esc(name)}</div>
+          <div class="pick-where">${esc(e.time || "")} · ${whereText(e)}</div>
+        </div>
+      </div>
+      <div class="pick-body"><div class="why${gold ? " gold" : ""}">${whyText(e)}</div></div>
+    </summary>
+    ${detailHtml(e)}
+  </details>`;
+}
+
+function rowHtml(e) {
+  const img = imageOf(e);
+  const cls = ["row", isMine(e) ? "mine" : isRec(e) ? "rec" : "", e.low_profile ? "low" : ""].join(" ");
+  const why = whyText(e);
+  const dateBit = sortNearest || tab === "going" ? `${shortDate(e.date)}<br>` : "";
+  return `<details class="${cls}">
+    <summary>
+      <div class="time">${dateBit}${esc(e.time || "")}</div>
+      <div class="thumb">${img ? `<img src="${esc(img)}" loading="lazy" alt="" onerror="this.remove()">` : ""}</div>
+      <div class="info">
+        <div class="name">${esc(displayName(e))}${e.type === "movie" && e.year ? ` <span style="color:var(--faint);font-weight:400">${esc(e.year)}</span>` : ""}</div>
+        <div class="where">${whereText(e)}</div>
+        ${why ? `<div class="why${isMine(e) ? " gold" : ""}">${why}</div>` : ""}
+      </div>
+      <div class="acts">${actionsHtml(e)}</div>
+    </summary>
+    ${detailHtml(e)}
+  </details>`;
+}
+
+function detailHtml(e) {
+  const p = [];
+  if (e.type === "movie") {
+    const facts = [e.movie_director && `Dir. ${e.movie_director}`, e.movie_country, (e.movie_genres || []).join(", ")].filter(Boolean);
+    if (facts.length) p.push(`<p>${facts.map(esc).join(" · ")}</p>`);
+    if (e.movie_overview) p.push(`<p>${esc(e.movie_overview)}</p>`);
+    if (e.movie_cast?.length) p.push(`<p><strong>Cast:</strong> ${e.movie_cast.map(c => esc(c.name)).join(", ")}</p>`);
+    if (e.movie_similar?.length) p.push(`<p><strong>If you liked:</strong> ${e.movie_similar.map(esc).join(", ")}</p>`);
+  } else {
+    if (e.name !== displayName(e)) p.push(`<p><strong>Lineup:</strong> ${esc(e.name)}</p>`);
+    if (e.taste_flag === "similar" && e.similar_artists?.length) {
+      p.push(`<p>Fans of ${e.similar_artists.map(a => `<strong>${esc(a)}</strong>`).join(", ")} tend to like ${esc(e.matched_artist || displayName(e))}.</p>`);
+    }
+    if (e.artist_popularity) p.push(`<p>${esc(e.artist_popularity)}${e.artist_listeners ? ` · ${Number(e.artist_listeners).toLocaleString()} Deezer fans` : ""}</p>`);
+    if (e.tags?.length) p.push(`<p>${e.tags.map(t => `<span class="tagchip">${esc(t)}</span>`).join("")}</p>`);
+  }
+  const links = [`<a class="btn primary" href="${esc(e.url || "#")}" target="_blank" rel="noopener">${e.type === "movie" ? "Showtimes" : "Tickets"} →</a>`];
+  if (e.type === "concert") links.push(`<a class="btn" href="https://open.spotify.com/search/${encodeURIComponent(e.matched_artist || displayName(e))}" target="_blank" rel="noopener">Listen on Spotify</a>`);
+  return `<div class="detail">${p.join("")}<div class="links">${links.join("")}</div></div>`;
+}
+
+function toggle(set, key, id) {
+  set.has(id) ? set.delete(id) : set.add(id);
+  store.set(key, [...set]);
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// Controls
+// ---------------------------------------------------------------------------
+function renderTabs() {
+  const counts = {
+    foryou: dedupeMovies(allEvents.filter(e => e.date >= today() && isRec(e) && !hidden.has(e.id) && (e.type !== "movie" || !movieCutoff || e.time_minutes >= movieCutoff))).length,
+    going: allEvents.filter(e => e.date >= today() && going.has(e.id)).length,
+  };
+  document.getElementById("tabs").innerHTML = TABS.map(t =>
+    `<button class="tab${t.id === tab ? " active" : ""}" data-tab="${t.id}">${t.label}${counts[t.id] ? `<span class="n">${counts[t.id]}</span>` : ""}</button>`).join("");
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+    tab = b.dataset.tab; daysShown = 7; showHidden = false; render(); window.scrollTo({ top: 0 });
+  });
+}
+
+function renderDays(list) {
+  const counts = {}, picks = {};
+  for (const e of list) { counts[e.date] = (counts[e.date] || 0) + 1; if (isRec(e)) picks[e.date] = (picks[e.date] || 0) + 1; }
+  const t = today();
+  let html = `<button class="day${day === null ? " active" : ""}" data-day=""><b>All</b><span>upcoming</span><i></i></button>`;
+  for (let i = 0; i < 10; i++) {
+    const ds = addDays(t, i);
+    const label = i === 0 ? "Tonight" : i === 1 ? "Tmrw" : new Date(ds + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" });
+    const pk = tab !== "foryou" && picks[ds] ? `★ ${picks[ds]}` : "";
+    html += `<button class="day${day === ds ? " active" : ""}${counts[ds] ? "" : " empty"}" data-day="${ds}"><b>${label}</b><span>${shortDate(ds)}</span><i>${pk}</i></button>`;
   }
   const strip = document.getElementById("day-strip");
-  strip.innerHTML = btns.join("");
-  strip.querySelectorAll(".day-btn").forEach(b => {
-    b.onclick = () => { selectedDay = b.dataset.day || null; weeksToShow = 1; render(); };
+  strip.innerHTML = html;
+  strip.querySelectorAll(".day").forEach(b => b.onclick = () => { day = b.dataset.day || null; daysShown = 7; render(); });
+}
+
+function renderToolbar() {
+  const bits = [];
+  if (tab === "concert") bits.push(`<button class="pill${picksOnly ? " on" : ""}" id="t-picks">★ Picks only</button>`);
+  if (tab === "movie" || tab === "foryou") {
+    bits.push(`<select class="pill" id="t-cutoff">${MOVIE_CUTOFFS.map(([l, m]) => `<option value="${m}"${m === movieCutoff ? " selected" : ""}>🎬 ${l}</option>`).join("")}</select>`);
+  }
+  bits.push(`<button class="pill${sortNearest ? " on" : ""}" id="t-near">Closest first</button>`);
+  const nActive = venueFilter.size + boroughFilter.size + (showSmall ? 1 : 0) + (showClub ? 1 : 0) + (showHidden ? 1 : 0);
+  bits.push(`<button class="pill ghost${nActive ? " on" : ""}" id="t-more">Filters${nActive ? ` · ${nActive}` : ""}</button>`);
+  document.getElementById("toolbar").innerHTML = bits.join("");
+
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el[el.tagName === "SELECT" ? "onchange" : "onclick"] = fn; };
+  on("t-picks", () => { picksOnly = !picksOnly; render(); });
+  on("t-near", () => { sortNearest = !sortNearest; render(); });
+  on("t-cutoff", ev => { movieCutoff = +ev.target.value; store.set("nyc-events-movie-cutoff", movieCutoff); render(); });
+  on("t-more", () => { document.getElementById("filters-panel").classList.toggle("open"); renderFilters(); });
+  renderFilters();
+}
+
+function renderFilters() {
+  const panel = document.getElementById("filters-panel");
+  if (!panel.classList.contains("open")) return;
+  const relevant = allEvents.filter(e => e.date >= today() && (tab === "movie" ? e.type === "movie" : tab === "concert" ? e.type === "concert" : true));
+  const venueCounts = {};
+  for (const e of relevant) venueCounts[e.venue] = (venueCounts[e.venue] || 0) + 1;
+  // Only the venues with real calendars — the city-wide feed has hundreds of one-offs.
+  const venues = Object.keys(venueCounts).filter(v => venueCounts[v] >= 4 || venueFilter.has(v)).sort();
+  const boroughs = ["Brooklyn", "Manhattan", "Queens", "Bronx"].filter(b => relevant.some(e => e.borough === b));
+  panel.innerHTML = `
+    <h4>Show</h4>
+    <div class="wrap">
+      <button class="pill${showSmall ? " on" : ""}" data-f="small">Tiny unknown acts</button>
+      <button class="pill${showClub ? " on" : ""}" data-f="club">DJ / club nights</button>
+      <button class="pill${showHidden ? " on" : ""}" data-f="hidden">Shows I hid (${hidden.size})</button>
+    </div>
+    <h4>Borough</h4>
+    <div class="wrap">${boroughs.map(b => `<button class="pill${boroughFilter.has(b) ? " on" : ""}" data-b="${esc(b)}">${esc(b)}</button>`).join("")}</div>
+    <h4>Venues</h4>
+    <div class="wrap">${venues.map(v => `<button class="pill${venueFilter.has(v) ? " on" : ""}" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div>`;
+  panel.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
+    if (b.dataset.f === "small") showSmall = !showSmall;
+    if (b.dataset.f === "club") showClub = !showClub;
+    if (b.dataset.f === "hidden") showHidden = !showHidden;
+    render();
   });
+  panel.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { const k = b.dataset.b; boroughFilter.has(k) ? boroughFilter.delete(k) : boroughFilter.add(k); render(); });
+  panel.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { const k = b.dataset.v; venueFilter.has(k) ? venueFilter.delete(k) : venueFilter.add(k); render(); });
 }
 
-function facetChip(cls, key, label, n, active) {
-  return `<span class="facet ${cls}${active ? " active" : ""}" data-key="${escapeHtml(key)}">${escapeHtml(label)}<span class="n">${n}</span></span>`;
-}
-
-function buildFacets(forBoroughs, forGenres) {
-  const bCounts = {};
-  for (const e of forBoroughs) if (e.borough) bCounts[e.borough] = (bCounts[e.borough] || 0) + 1;
-  const bWrap = document.getElementById("borough-facets");
-  bWrap.innerHTML = BOROUGH_ORDER.filter(b => bCounts[b] || activeBoroughs.has(b))
-    .map(b => facetChip("borough", b, b, bCounts[b] || 0, activeBoroughs.has(b))).join("");
-  bWrap.querySelectorAll(".facet").forEach(c => c.onclick = () => {
-    const k = c.dataset.key;
-    activeBoroughs.has(k) ? activeBoroughs.delete(k) : activeBoroughs.add(k);
-    weeksToShow = 1; render();
-  });
-
-  const gCounts = {};
-  for (const e of forGenres) for (const g of (e.genres || [])) gCounts[g] = (gCounts[g] || 0) + 1;
-  const ranked = Object.keys(gCounts).sort((a, b) => gCounts[b] - gCounts[a]);
-  for (const g of activeGenres) if (!ranked.includes(g)) ranked.push(g);
-  const shown = showAllGenres ? ranked : ranked.slice(0, GENRES_SHOWN);
-  let html = shown.map(g => facetChip("genre", g, g, gCounts[g] || 0, activeGenres.has(g))).join("");
-  if (!showAllGenres && ranked.length > GENRES_SHOWN) html += `<span class="facet more" data-more="1">+ ${ranked.length - GENRES_SHOWN} more</span>`;
-  if (activeGenres.size || activeBoroughs.size) html += `<span class="facet clear" data-clear="1">clear</span>`;
-  const gWrap = document.getElementById("genre-facets");
-  gWrap.innerHTML = html;
-  gWrap.querySelectorAll(".facet").forEach(c => c.onclick = () => {
-    if (c.dataset.more) { showAllGenres = true; }
-    else if (c.dataset.clear) { activeGenres.clear(); activeBoroughs.clear(); }
-    else { const k = c.dataset.key; activeGenres.has(k) ? activeGenres.delete(k) : activeGenres.add(k); }
-    weeksToShow = 1; render();
-  });
-}
-
-function eventCard(e) {
-  const flagClass = e.taste_flag ? ` flag-${e.taste_flag}` : (e.movie_taste_flag ? ` flag-${e.movie_taste_flag === 'favorite' ? 'loved' : e.movie_taste_flag}` : "");
-  const typeClass = e.type === "movie" ? " type-movie" : "";
-  const lowClass = (e.low_profile || e.genre_dislike) ? " low-profile" : "";
-  const dist = e.transit_min != null ? `~${e.transit_min} min` : "";
-  const badges = [];
-  if (e.taste_flag) badges.push(`<span class="badge badge-${e.taste_flag}">${FLAG_LABELS[e.taste_flag]}</span>`);
-  if (e.movie_taste_flag && MOVIE_FLAG_LABELS[e.movie_taste_flag]) {
-    const ratingSuffix = e.movie_rating != null ? ` (${e.movie_rating}★)` : "";
-    badges.push(`<span class="badge badge-${e.movie_taste_flag}">${MOVIE_FLAG_LABELS[e.movie_taste_flag]}${ratingSuffix}</span>`);
-  }
-  if (e.type === "concert" && e.artist_popularity) {
-    badges.push(`<span class="pop-badge" style="background:${POPULARITY_COLORS[e.artist_popularity] || '#8c7f68'}">${escapeHtml(e.artist_popularity)}</span>`);
-  }
-  if (e.type === "movie" && e.movie_reach) {
-    badges.push(`<span class="pop-badge" style="background:${REACH_COLORS[e.movie_reach] || '#8c7f68'}">${escapeHtml(e.movie_reach)}</span>`);
-  }
-
-  const showEmoji = activeType === "all" || activeType === "recommended";
-  const emojiHtml = showEmoji ? `<span class="event-emoji">${TYPE_EMOJI[e.type]}</span>` : "";
-  const yearHtml = e.type === "movie" && e.year ? ` <span class="event-year">(${escapeHtml(e.year)})</span>` : "";
-  const vibeHtml = e.vibe_note ? `<div class="vibe-note">${escapeHtml(e.vibe_note)}</div>` : "";
-  const isGoing = goingIds.has(e.id);
-  const isDismissed = dismissedIds.has(e.id);
-  const goingBtnHtml = `<button class="going-btn${isGoing ? " active" : ""}" onclick="event.preventDefault();event.stopPropagation();toggleGoing('${e.id}')" title="${isGoing ? "Remove from Going" : "Add to Going"}">${isGoing ? "★" : "☆"}</button>`;
-  const dismissBtnHtml = `<button class="going-btn" onclick="event.preventDefault();event.stopPropagation();toggleDismissed('${e.id}')" title="${isDismissed ? "Restore" : "Not interested"}">${isDismissed ? "↺" : "✕"}</button>`;
-  const displayName = e.type === "concert" ? (e.display_name || e.name) : e.name;
-
-  const genreTags = e.type === "movie" ? (e.movie_genres || []) : (e.artist_tags || []);
-  let genreLineText = genreTags.slice(0, 4).join(", ");
-  if (e.type === "movie" && e.movie_country) {
-    genreLineText = genreLineText ? `${genreLineText} · ${e.movie_country}` : e.movie_country;
-  }
-  const genreLineHtml = genreLineText ? `<div class="genre-line">${escapeHtml(genreLineText)}</div>` : "";
-
-  if (e.type === "movie") {
-    const posterHtml = e.movie_poster
-      ? `<div class="event-thumb"><img src="${e.movie_poster}" loading="lazy" alt=""></div>`
-      : `<div class="event-thumb"></div>`;
-    const distCaption = dist ? `<div class="event-thumb-caption" style="color:${venueColor(e.venue)}">${escapeHtml(dist)}</div>` : "";
-    return `
-      <details class="event${flagClass}${typeClass}${lowClass}" style="--corner-color:${venueColor(e.venue)}">
-        <summary>
-          <div class="event-row">
-            <div class="event-thumb-col">
-              ${posterHtml}
-              ${distCaption}
-            </div>
-            <div class="event-main">
-              <div class="event-top">
-                <div class="event-name">${emojiHtml}${escapeHtml(e.name)}${yearHtml}</div>
-                <div class="event-time-row">
-                  ${dismissBtnHtml}
-                  ${goingBtnHtml}
-                  <div class="event-time">${escapeHtml(e.time || "")}</div>
-                </div>
-              </div>
-              <div class="event-sub">
-                <span class="venue-name" style="background:${venueColorBg(e.venue)};color:${venueColor(e.venue)}">${escapeHtml(e.venue)}</span>
-                ${badges.join("")}
-              </div>
-              ${genreLineHtml}
-              ${vibeHtml}
-            </div>
-          </div>
-        </summary>
-        ${eventDetail(e)}
-      </details>`;
-  }
-
-  return `
-    <details class="event${flagClass}${typeClass}${lowClass}" style="--corner-color:${venueColor(e.venue)}">
-      <summary>
-        <div class="event-top">
-          <div class="event-name">${emojiHtml}${escapeHtml(displayName)}</div>
-          <div class="event-time-row">
-            ${dismissBtnHtml}
-            ${goingBtnHtml}
-            <div class="event-time">${escapeHtml(e.time || "")}</div>
-          </div>
-        </div>
-        <div class="event-sub">
-          <span class="venue-name" style="background:${venueColorBg(e.venue)};color:${venueColor(e.venue)}">${escapeHtml(e.venue)}</span>
-          ${e.borough ? `<span class="borough-note">${escapeHtml(e.borough)}</span>` : ""}
-          ${dist ? `<span>${dist}</span>` : ""}
-          ${badges.join("")}
-        </div>
-        ${tagPillsHtml(e)}
-        ${vibeHtml}
-      </summary>
-      ${eventDetail(e)}
-    </details>`;
-}
-
-function tagPillsHtml(e) {
-  // Specific tags (e.g. "shoegaze") from the pipeline; older data files only
-  // have artist_tags / the raw venue genre, so fall back to those.
-  let tags = e.tags || (e.artist_tags || []).slice(0, 3);
-  if (!tags.length && e.genre) tags = e.genre.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-  if (!tags.length) return "";
-  return `<div class="tag-pills">${tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>`;
-}
-
-function eventDetail(e) {
-  const rows = [];
-
-  if (e.type === "movie") {
-    if (e.movie_genres && e.movie_genres.length) {
-      rows.push(`<div class="detail-row"><strong>Genre:</strong> ${e.movie_genres.map(escapeHtml).join(", ")}</div>`);
-    }
-    if (e.movie_country || e.movie_reach) {
-      const bits = [e.movie_country, e.movie_reach].filter(Boolean).map(escapeHtml).join(" · ");
-      rows.push(`<div class="detail-row">${bits}</div>`);
-    }
-    if (e.movie_director) {
-      rows.push(`<div class="detail-row"><strong>Director:</strong> ${escapeHtml(e.movie_director)}</div>`);
-    }
-    if (e.movie_cast && e.movie_cast.length) {
-      const castHtml = e.movie_cast.map(c => c.notable ? `<strong>${escapeHtml(c.name)}</strong>` : escapeHtml(c.name)).join(", ");
-      rows.push(`<div class="detail-row"><strong>Cast:</strong> ${castHtml}</div>`);
-    }
-    if (e.movie_overview) {
-      rows.push(`<p class="overview">${escapeHtml(e.movie_overview)}</p>`);
-    }
-    if (e.movie_keywords && e.movie_keywords.length) {
-      rows.push(`<div class="detail-row">${e.movie_keywords.map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join("")}</div>`);
-    }
-    if (e.movie_taste_flag === "favorite" || e.movie_taste_flag === "loved") {
-      rows.push(`<div class="detail-row">You rated this ${e.movie_rating}★ on Letterboxd.</div>`);
-    } else if (e.movie_taste_flag === "want_to_see") {
-      rows.push(`<div class="detail-row">On your Letterboxd watchlist.</div>`);
-    } else if (e.movie_taste_flag === "avoid") {
-      rows.push(`<div class="detail-row">You rated this ${e.movie_rating}★ — probably a skip, but it's playing.</div>`);
-    }
-    if (e.movie_similar && e.movie_similar.length) {
-      rows.push(`<div class="detail-row"><strong>Similar films:</strong> ${e.movie_similar.map(escapeHtml).join(", ")}</div>`);
-    }
-  } else {
-    if (e.display_name) {
-      rows.push(`<div class="detail-row">🎧 ${spotifyLink(e.display_name)} on Spotify</div>`);
-    }
-    if (e.display_name && e.display_name !== e.name) {
-      rows.push(`<div class="detail-row"><strong>Full lineup:</strong> ${escapeHtml(e.name)}</div>`);
-    }
-    if (e.artist_popularity) {
-      rows.push(`<div class="detail-row"><span class="pop-badge" style="background:${POPULARITY_COLORS[e.artist_popularity] || '#8c7f68'}">${escapeHtml(e.artist_popularity)}</span></div>`);
-    }
-    if (e.artist_tags && e.artist_tags.length) {
-      rows.push(`<div class="detail-row">${e.artist_tags.map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join("")}</div>`);
-    }
-    if (e.taste_flag === "genre_match" && e.similar_artists && e.similar_artists.length) {
-      const who = e.matched_artist && e.matched_artist !== e.display_name ? `${spotifyLink(e.matched_artist)}'s sound is` : "This is";
-      rows.push(`<div class="detail-row">${who} similar to ${e.similar_artists.map(spotifyLink).join(", ")}.</div>`);
-    } else if (e.taste_flag === "genre_match" && e.genre_match_score != null) {
-      const strength = e.genre_match_score >= 0.15 ? "Strong overlap" : "Some overlap";
-      rows.push(`<div class="detail-row">${strength} with your taste profile.</div>`);
-    } else if (e.taste_flag === "loved" || e.taste_flag === "exploring" || e.taste_flag === "throwback_vibe") {
-      rows.push(`<div class="detail-row">Matched artist: ${spotifyLink(e.matched_artist || "")} — in your taste profile.</div>`);
-    }
-  }
-
-  const ticketLabel = e.type === "movie" ? "Showtime / tickets →" : "Get tickets →";
-  return `<div class="event-detail">
-    ${rows.join("")}
-    <a class="ticket-link" href="${e.url || '#'}" target="_blank" rel="noopener">${ticketLabel}</a>
-  </div>`;
-}
-
-function escapeHtml(s) {
-  return (s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-function spotifyLink(name) {
-  return `<a href="https://open.spotify.com/search/${encodeURIComponent(name)}" target="_blank" rel="noopener" class="artist-link">${escapeHtml(name)}</a>`;
-}
-
-function buildControls() {
-  const typeWrap = document.getElementById("type-controls");
-  typeWrap.innerHTML = Object.keys(TYPE_LABELS).map(t =>
-    `<div class="chip type-chip${t === activeType ? " active" : ""}" data-type="${t}">${TYPE_LABELS[t]}</div>`
-  ).join("");
-  typeWrap.querySelectorAll(".type-chip").forEach(chip => {
-    chip.onclick = () => { activeType = chip.dataset.type; weeksToShow = 1; buildControls(); render(); };
-  });
-
-  const venues = [...new Set(allEvents.map(e => e.venue))].sort();
-  const venueWrap = document.getElementById("venue-controls");
-  venueWrap.innerHTML = venues.map(v =>
-    `<div class="chip venue${activeVenues.has(v) ? " active" : ""}" data-venue="${escapeHtml(v)}" style="${activeVenues.has(v) ? `background:${venueColorBg(v)};border-color:${venueColor(v)};color:${venueColor(v)}` : ""}">${escapeHtml(v)}</div>`
-  ).join("");
-  venueWrap.querySelectorAll(".venue").forEach(chip => {
-    chip.onclick = () => {
-      const v = chip.dataset.venue;
-      if (activeVenues.has(v)) activeVenues.delete(v); else activeVenues.add(v);
-      weeksToShow = 1;
-      buildControls(); render();
-    };
-  });
-
-  buildLegend();
-}
-
-function buildLegend() {
-  const legend = document.getElementById("popularity-legend");
-  legend.innerHTML = `<div class="legend-title">Concert popularity (Last.fm listeners)</div>` +
-    POPULARITY_ORDER.map(p => `<div class="legend-row"><span class="legend-dot" style="background:${POPULARITY_COLORS[p]}"></span>${escapeHtml(p)}</div>`).join("") +
-    `<div class="legend-title" style="margin-top:8px;">Movie reach (TMDb vote count)</div>` +
-    REACH_ORDER.map(p => `<div class="legend-row"><span class="legend-dot" style="background:${REACH_COLORS[p]}"></span>${escapeHtml(p)}</div>`).join("") +
-    `<div class="legend-title" style="margin-top:8px;">Venues are color-coded (see chips above &amp; card accents)</div>`;
-}
-
-document.getElementById("more-filters-toggle").onclick = function () {
-  const panel = document.getElementById("more-filters");
-  const open = panel.classList.toggle("open");
-  this.textContent = open ? "hide filters" : "more filters";
-};
-document.getElementById("toggle-low-profile").onclick = function () {
-  showLowProfile = !showLowProfile;
-  this.classList.toggle("active", showLowProfile);
-  weeksToShow = 1;
-  render();
-};
-document.getElementById("toggle-genre-dislike").onclick = function () {
-  showGenreDislike = !showGenreDislike;
-  this.classList.toggle("active", showGenreDislike);
-  weeksToShow = 1;
-  render();
-};
-const movieCutoffSelect = document.getElementById("movie-cutoff");
-movieCutoffSelect.innerHTML = MOVIE_CUTOFF_OPTIONS.map(o =>
-  `<option value="${o.minutes}"${o.minutes === movieCutoffMinutes ? " selected" : ""}>${o.label}</option>`
-).join("");
-movieCutoffSelect.onchange = function () {
-  movieCutoffMinutes = parseInt(this.value, 10);
-  localStorage.setItem("nyc-events-movie-cutoff", String(movieCutoffMinutes));
-  weeksToShow = 1;
-  render();
-};
-document.getElementById("toggle-sort-distance").onclick = function () {
-  sortByDistance = !sortByDistance;
-  this.classList.toggle("active", sortByDistance);
-  weeksToShow = 1;
-  render();
-};
-
-fetch("data/events.json")
+// ---------------------------------------------------------------------------
+fetch("data/events.json", { cache: "no-cache" })
   .then(r => r.json())
   .then(data => {
     allEvents = data.events;
-    document.getElementById("meta").textContent =
-      `${allEvents.length} events · last updated ${new Date(data.generated_at).toLocaleString()}`;
-    buildControls();
+    const updated = new Date(data.generated_at);
+    const venues = new Set(allEvents.map(e => e.venue)).size;
+    document.getElementById("meta").innerHTML = `${venues} venues<br>updated ${updated.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${updated.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
     render();
   })
   .catch(err => {
-    document.getElementById("main").innerHTML =
-      `<div class="load-err">Couldn't load data/events.json — run <code>python3 run.py</code> first.<br>${err}</div>`;
+    document.getElementById("main").innerHTML = `<div class="load-err">Couldn't load data/events.json — run <code>python3 run.py</code> first.<br>${esc(err)}</div>`;
   });
 </script>
 </body>
