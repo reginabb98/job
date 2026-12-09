@@ -43,6 +43,24 @@ VENUE_COORDS = {
 }
 
 
+MANHATTAN = {
+    "Mercury Lounge", "Bowery Ballroom", "Metrograph", "Film Forum",
+    "IFC Center", "Arlene's Grocery", "Heaven Can Wait", "Angelika Film Center",
+    "Le Poisson Rouge", "Bowery Electric", "Webster Hall", "Irving Plaza",
+    "The Gramercy Theatre",
+}
+QUEENS = {"TV Eye"}  # Weirfield St, Ridgewood
+
+
+def borough(venue_name: str) -> str:
+    """Borough for the filter chips. Anything not listed is in Brooklyn."""
+    if venue_name in MANHATTAN:
+        return "Manhattan"
+    if venue_name in QUEENS:
+        return "Queens"
+    return "Brooklyn"
+
+
 def distance_miles(venue_name: str) -> Optional[float]:
     coords = VENUE_COORDS.get(venue_name)
     if not coords:

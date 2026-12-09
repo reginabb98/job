@@ -6,6 +6,7 @@ from pathlib import Path
 from scrapers import bowery_presents, elsewhere, public_records, broadway, donyc
 from scrapers import metrograph, film_forum, ifc_center, nitehawk
 from scrapers.base import time_sort_key, extract_trailing_year, format_time_display
+import genres
 import taste
 import venues
 
@@ -44,7 +45,11 @@ def main():
             d["name"], d["year"] = extract_trailing_year(d["name"], d.get("year", ""))
         d["distance_mi"] = venues.distance_miles(d["venue"])
         d["transit_min"] = venues.transit_minutes(d["venue"])
+        d["borough"] = venues.borough(d["venue"])
         taste.annotate(d)
+        if d["type"] == "concert":
+            d["genres"] = genres.concert_genres(d)
+            d["tags"] = genres.display_tags(d)
         seen[d["id"]] = d  # de-dupe by content hash
 
     # Defensive floor against any scraper date-parsing bug (a hardcoded or

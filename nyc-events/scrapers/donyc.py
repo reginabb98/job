@@ -105,6 +105,11 @@ def fetch_listing(path: str) -> list[dict]:
 
 
 def _to_event(raw: dict, venue_name: str, event_type: str = "concert") -> Event:
+    labels = raw["genres"][:2]
+    # Non-music nights at music venues (comedy at The Bell House / Union Hall,
+    # talks at Pioneer Works) — keep doNYC's category so the site can tell.
+    if raw["category"] and raw["category"] != "Music":
+        labels = [raw["category"]] + labels
     return Event(
         type=event_type,
         name=raw["title"],
@@ -113,7 +118,7 @@ def _to_event(raw: dict, venue_name: str, event_type: str = "concert") -> Event:
         time=raw["local"].strftime("%-I:%M %p"),
         url=f"https://donyc.com{raw['permalink']}" if raw["permalink"] else "",
         image=raw["image"],
-        genre=", ".join(raw["genres"][:2]),
+        genre=", ".join(labels),
     )
 
 

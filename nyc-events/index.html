@@ -336,6 +336,80 @@
   }
   .show-more-week:hover { background: var(--bg-card); color: var(--text); }
 
+  /* --- Tapped In-style concert browsing: day strip, facet chips, time slots --- */
+  .day-strip {
+    display: flex;
+    gap: 6px;
+    margin-top: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .day-strip::-webkit-scrollbar { display: none; }
+  .day-btn {
+    flex: 0 0 auto;
+    min-width: 58px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-family: inherit;
+    text-align: center;
+    cursor: pointer;
+    line-height: 1.15;
+  }
+  .day-btn .dow { display: block; font-size: 13px; font-weight: 600; }
+  .day-btn .rel { display: block; font-size: 10.5px; color: var(--text-dim); margin-top: 1px; }
+  .day-btn.active { background: var(--pill-active-bg); border-color: var(--pill-active-bg); color: var(--pill-active-text); }
+  .day-btn.active .rel { color: var(--pill-active-text); opacity: 0.75; }
+
+  .facets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .facet {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .facet .n { color: var(--text-dim); margin-left: 5px; font-variant-numeric: tabular-nums; }
+  .facet.active { background: var(--accent); border-color: var(--accent); color: #1b1410; font-weight: 600; }
+  .facet.active .n { color: #1b1410; opacity: 0.7; }
+  .facet.more { color: var(--text-dim); border-style: dashed; }
+  .facet.clear { color: var(--accent); border-color: transparent; background: transparent; }
+
+  .day-count { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; opacity: 0.8; }
+  .time-slot {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin: 12px 0 6px 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .tag-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tag-pill {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .borough-note { color: var(--text-dim); font-size: 11.5px; }
+  /* the time-slot header already says when — don't repeat it on every card */
+  main.concert-view .event-time { display: none; }
+
+  @media (max-width: 520px) {
+    header { position: static; padding: 18px 14px 10px; }
+    h1 { font-size: 25px; }
+    main { padding: 12px 12px 60px; }
+  }
+
   .empty { color: var(--text-dim); padding: 40px 0; text-align: center; }
   .load-err { color: var(--accent); padding: 20px; }
 </style>
@@ -346,7 +420,10 @@
   <h1>NYC Shows &amp; Movies</h1>
   <div class="meta" id="meta">loading...</div>
   <div class="controls" id="type-controls"></div>
-  <div class="controls" style="align-items:center; margin-top:10px;">
+  <div class="day-strip" id="day-strip"></div>
+  <div class="facets" id="borough-facets"></div>
+  <div class="facets" id="genre-facets"></div>
+  <div class="controls" id="movie-cutoff-row" style="align-items:center; margin-top:10px;">
     <label for="movie-cutoff" style="font-size:13px;color:var(--text-dim);">🎬 Earliest movie time:</label>
     <select id="movie-cutoff" class="time-select"></select>
   </div>
@@ -367,7 +444,10 @@
 </main>
 
 <script>
-const TYPE_LABELS = { all: "All", recommended: "★ For You", going: "📌 Going", concert: "Concerts", movie: "Movies", hidden: "🚫 Hidden" };
+// Concerts first — it's the main thing this site is for.
+const TYPE_LABELS = { concert: "🎤 Concerts", recommended: "★ For You", movie: "🎬 Movies", going: "📌 Going", all: "All", hidden: "🚫 Hidden" };
+const BOROUGH_ORDER = ["Brooklyn", "Manhattan", "Queens"];
+const GENRES_SHOWN = 9; // the rest sit behind "+ N more"
 const FLAG_LABELS = { loved: "★ loved", exploring: "exploring", throwback_vibe: "vibe match", casual: "casual fan", genre_match: "genre match" };
 const MOVIE_FLAG_LABELS = { favorite: "★ favorite", loved: "loved it", want_to_see: "on watchlist", avoid: "you didn't love it", discover: "worth trying" };
 
@@ -417,7 +497,11 @@ const MOVIE_CUTOFF_OPTIONS = [
 ];
 
 let allEvents = [];
-let activeType = "all";
+let activeType = "concert";
+let selectedDay = null;          // null = every upcoming day; else "YYYY-MM-DD"
+let activeBoroughs = new Set();
+let activeGenres = new Set();
+let showAllGenres = false;
 let activeVenues = new Set();
 let showLowProfile = false;
 let showGenreDislike = false;
@@ -471,6 +555,9 @@ function updateMoreFiltersIndicator() {
 function render() {
   updateMoreFiltersIndicator();
   const main = document.getElementById("main");
+  main.classList.toggle("concert-view", activeType === "concert" && !sortByDistance);
+  document.getElementById("movie-cutoff-row").style.display =
+    ["movie", "all", "recommended"].includes(activeType) ? "" : "none";
   let events;
   if (activeType === "hidden") {
     events = allEvents.filter(e => dismissedIds.has(e.id));
@@ -496,6 +583,17 @@ function render() {
   if (!showGenreDislike) events = events.filter(e => !e.genre_dislike);
   if (movieCutoffMinutes > 0) events = events.filter(e => e.type !== "movie" || e.time_minutes >= movieCutoffMinutes);
 
+  // Day strip -> borough chips -> genre chips. Each chip's count reflects the
+  // other active filters, so the numbers always match what you'd get.
+  const today = localDateStr(new Date());
+  events = events.filter(e => e.date >= today);
+  buildDayStrip(events, today);
+  if (selectedDay) events = events.filter(e => e.date === selectedDay);
+  const inGenres = e => activeGenres.size === 0 || (e.genres || []).some(g => activeGenres.has(g));
+  const inBoroughs = e => activeBoroughs.size === 0 || activeBoroughs.has(e.borough);
+  buildFacets(events.filter(inGenres), events.filter(inBoroughs));
+  events = events.filter(e => inGenres(e) && inBoroughs(e));
+
   if (sortByDistance) {
     events = [...events].sort((a, b) => (a.transit_min ?? 999) - (b.transit_min ?? 999));
   }
@@ -510,6 +608,11 @@ function render() {
 
   if (sortByDistance) {
     main.innerHTML = events.map(eventCard).join("");
+    return;
+  }
+
+  if (selectedDay) {
+    main.innerHTML = dayBlock(selectedDay, events);
     return;
   }
 
@@ -530,8 +633,7 @@ function render() {
     const firstDate = Object.keys(weeks[wk]).sort()[0];
     html += `<div class="week-heading">${weekLabel(firstDate)}</div>`;
     for (const day of Object.keys(weeks[wk]).sort()) {
-      html += `<div class="day-heading">${dayLabel(day).split(",")[0]}<span class="day-date">${dayLabel(day).split(",").slice(1).join(",")}</span></div>`;
-      html += weeks[wk][day].map(eventCard).join("");
+      html += dayBlock(day, weeks[wk][day]);
     }
   }
   if (weekKeys.length > visibleWeeks.length) {
@@ -541,6 +643,84 @@ function render() {
 
   const moreBtn = document.getElementById("show-more-week");
   if (moreBtn) moreBtn.onclick = () => { weeksToShow++; render(); };
+}
+
+function localDateStr(d) {
+  return d.toLocaleDateString("en-CA"); // YYYY-MM-DD in the viewer's timezone
+}
+
+// One day's listings. In the concert view, shows that start at the same time
+// sit under a shared time header (like a club calendar) instead of each card
+// repeating it.
+function dayBlock(day, dayEvents) {
+  const label = dayLabel(day);
+  const n = dayEvents.length;
+  const noun = activeType === "movie" ? "showing" : activeType === "concert" ? "show" : "event";
+  let html = `<div class="day-heading">${label.split(",")[0]}<span class="day-date">${label.split(",").slice(1).join(",")}</span><span class="day-count">· ${n} ${noun}${n === 1 ? "" : "s"}</span></div>`;
+  if (activeType !== "concert") return html + dayEvents.map(eventCard).join("");
+  let lastTime = null;
+  for (const e of dayEvents) {
+    if (e.time !== lastTime) {
+      html += `<div class="time-slot">${escapeHtml(e.time || "Time TBA")}</div>`;
+      lastTime = e.time;
+    }
+    html += eventCard(e);
+  }
+  return html;
+}
+
+function buildDayStrip(events, today) {
+  const counts = {};
+  for (const e of events) counts[e.date] = (counts[e.date] || 0) + 1;
+  const btns = [`<button class="day-btn${selectedDay === null ? " active" : ""}" data-day=""><span class="dow">All</span><span class="rel">upcoming</span></button>`];
+  const base = new Date(today + "T12:00:00");
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(base); d.setDate(base.getDate() + i);
+    const ds = localDateStr(d);
+    const dow = d.toLocaleDateString("en-US", { weekday: "short" });
+    const rel = i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const n = counts[ds] || 0;
+    btns.push(`<button class="day-btn${selectedDay === ds ? " active" : ""}" data-day="${ds}"${n ? "" : ` style="opacity:.45"`}><span class="dow">${dow}</span><span class="rel">${rel}</span></button>`);
+  }
+  const strip = document.getElementById("day-strip");
+  strip.innerHTML = btns.join("");
+  strip.querySelectorAll(".day-btn").forEach(b => {
+    b.onclick = () => { selectedDay = b.dataset.day || null; weeksToShow = 1; render(); };
+  });
+}
+
+function facetChip(cls, key, label, n, active) {
+  return `<span class="facet ${cls}${active ? " active" : ""}" data-key="${escapeHtml(key)}">${escapeHtml(label)}<span class="n">${n}</span></span>`;
+}
+
+function buildFacets(forBoroughs, forGenres) {
+  const bCounts = {};
+  for (const e of forBoroughs) if (e.borough) bCounts[e.borough] = (bCounts[e.borough] || 0) + 1;
+  const bWrap = document.getElementById("borough-facets");
+  bWrap.innerHTML = BOROUGH_ORDER.filter(b => bCounts[b] || activeBoroughs.has(b))
+    .map(b => facetChip("borough", b, b, bCounts[b] || 0, activeBoroughs.has(b))).join("");
+  bWrap.querySelectorAll(".facet").forEach(c => c.onclick = () => {
+    const k = c.dataset.key;
+    activeBoroughs.has(k) ? activeBoroughs.delete(k) : activeBoroughs.add(k);
+    weeksToShow = 1; render();
+  });
+
+  const gCounts = {};
+  for (const e of forGenres) for (const g of (e.genres || [])) gCounts[g] = (gCounts[g] || 0) + 1;
+  const ranked = Object.keys(gCounts).sort((a, b) => gCounts[b] - gCounts[a]);
+  for (const g of activeGenres) if (!ranked.includes(g)) ranked.push(g);
+  const shown = showAllGenres ? ranked : ranked.slice(0, GENRES_SHOWN);
+  let html = shown.map(g => facetChip("genre", g, g, gCounts[g] || 0, activeGenres.has(g))).join("");
+  if (!showAllGenres && ranked.length > GENRES_SHOWN) html += `<span class="facet more" data-more="1">+ ${ranked.length - GENRES_SHOWN} more</span>`;
+  if (activeGenres.size || activeBoroughs.size) html += `<span class="facet clear" data-clear="1">clear</span>`;
+  const gWrap = document.getElementById("genre-facets");
+  gWrap.innerHTML = html;
+  gWrap.querySelectorAll(".facet").forEach(c => c.onclick = () => {
+    if (c.dataset.more) { showAllGenres = true; }
+    else if (c.dataset.clear) { activeGenres.clear(); activeBoroughs.clear(); }
+    else { const k = c.dataset.key; activeGenres.has(k) ? activeGenres.delete(k) : activeGenres.add(k); }
+    weeksToShow = 1; render();
+  });
 }
 
 function eventCard(e) {
@@ -626,15 +806,24 @@ function eventCard(e) {
         </div>
         <div class="event-sub">
           <span class="venue-name" style="background:${venueColorBg(e.venue)};color:${venueColor(e.venue)}">${escapeHtml(e.venue)}</span>
+          ${e.borough ? `<span class="borough-note">${escapeHtml(e.borough)}</span>` : ""}
           ${dist ? `<span>${dist}</span>` : ""}
-          ${e.genre ? `<span>${escapeHtml(e.genre)}</span>` : ""}
           ${badges.join("")}
         </div>
-        ${genreLineHtml}
+        ${tagPillsHtml(e)}
         ${vibeHtml}
       </summary>
       ${eventDetail(e)}
     </details>`;
+}
+
+function tagPillsHtml(e) {
+  // Specific tags (e.g. "shoegaze") from the pipeline; older data files only
+  // have artist_tags / the raw venue genre, so fall back to those.
+  let tags = e.tags || (e.artist_tags || []).slice(0, 3);
+  if (!tags.length && e.genre) tags = e.genre.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (!tags.length) return "";
+  return `<div class="tag-pills">${tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}</div>`;
 }
 
 function eventDetail(e) {
