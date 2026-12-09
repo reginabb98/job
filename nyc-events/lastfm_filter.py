@@ -21,6 +21,12 @@ CACHE_FILE = Path(__file__).parent / "data" / "artist_lastfm_cache.json"
 
 _cache = None
 
+# Last.fm error codes that mean the API key itself is unusable right now
+# (https://www.last.fm/api/errorcodes): 10 invalid key, 26 suspended key,
+# 29 rate limit exceeded. Once we see one, skip every remaining lookup.
+FATAL_ERRORS = {10, 26, 29}
+_disabled_reason = None
+
 # Last.fm matches on exact spelling including diacritics — venues/our own
 # taste list often type these plain-ASCII, which returns empty results.
 ARTIST_NAME_OVERRIDES = {
@@ -66,8 +72,9 @@ def _get_artist_info(artist_name: str):
     if key in cache:
         return cache[key]
 
+    global _disabled_reason
     api_key = _load_api_key()
-    if not api_key:
+    if not api_key or _disabled_reason:
         return None
 
     result = None
@@ -82,15 +89,30 @@ def _get_artist_info(artist_name: str):
             },
             timeout=10,
         )
+        try:
+            data = resp.json()
+        except ValueError:
+            data = {}
+        err = data.get("error")
+        if err in FATAL_ERRORS:
+            # The key itself is bad (invalid / suspended / rate-limited) —
+            # every further call would fail the same way, so stop now and say
+            # why once, instead of logging ~1,200 identical 403s per run.
+            _disabled_reason = f"error {err}: {data.get('message', 'no message')}"
+            print(f"[lastfm] DISABLED for this run — {_disabled_reason}. "
+                  "Concerts will have no Last.fm tags/taste matches until the "
+                  "LASTFM_API_KEY secret is replaced with a working key.")
+            return None
         resp.raise_for_status()
-        data = resp.json()
         artist = data.get("artist")
         if artist:
             listeners = int(artist.get("stats", {}).get("listeners", 0))
             tags = [t["name"] for t in artist.get("tags", {}).get("tag", [])]
             result = {"listeners": listeners, "tags": tags}
     except Exception as e:
+        # Network hiccup etc. — don't cache, so the next run retries.
         print(f"[lastfm] lookup failed for {artist_name!r}: {e}")
+        return None
 
     cache[key] = result
     _save_cache()
