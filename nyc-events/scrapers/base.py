@@ -17,6 +17,8 @@ class Event:
     image: str = ""
     year: str = ""        # release year, movies only, when the venue's site provides it
     genre: str = ""        # genre tag(s), when the venue's site provides them (currently Elsewhere only)
+    borough: str = ""       # set by scrapers that know it (doNYC); else filled from venues.py
+    neighborhood: str = ""  # e.g. "Williamsburg / Greenpoint", when the source says
 
     @property
     def id(self) -> str:

@@ -8,7 +8,7 @@ need with small regexes rather than trying to evaluate the JS.
 """
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import requests
@@ -76,7 +76,12 @@ def _parse_page(html: str) -> list[dict]:
         except ValueError:
             continue
         genres = re.search(r'\bgenres:\[([^\]]*)\]', blob)
+        venue = re.search(r'venue:\{(.*)\}\}$', blob, re.S)
+        vblob = venue.group(1) if venue else ""
         out.append({
+            "venue": _field(vblob, "title"),
+            "district": _field(vblob, "district_name"),
+            "area": _field(vblob, "area_name"),
             "title": _field(blob, "title"),
             "permalink": _field(blob, "permalink"),
             "image": _field(blob, "image_url"),
@@ -122,6 +127,68 @@ def _to_event(raw: dict, venue_name: str, event_type: str = "concert") -> Event:
     )
 
 
+# --- Whole-city music calendar --------------------------------------------
+# Besides the hand-picked venues above, read doNYC's full "Music" listing for
+# each of the next CITY_DAYS days (~100-150 shows/day across every venue they
+# track — Smalls, Carnegie Hall, Sultan Room, house shows...). The
+# recommendations decide what's worth surfacing, so breadth beats curation.
+CITY_DAYS = 14
+
+# doNYC "area" -> borough. Manhattan is split into neighborhoods on doNYC.
+OUTER_BOROUGHS = {"Brooklyn", "Queens", "Bronx", "The Bronx", "Staten Island"}
+MANHATTAN_AREAS = {
+    "Greenwich Village", "Upper West Side", "Upper East Side", "East Village / NoHo",
+    "Midtown Manhattan", "Lower Manhattan", "Harlem", "Washington Heights",
+    "Chelsea", "Lower East Side", "SoHo / Tribeca", "Flatiron / Gramercy",
+    "Hell's Kitchen", "Murray Hill", "West Village", "Financial District",
+    "Chinatown", "Inwood", "East Harlem", "Kips Bay", "Union Square",
+}
+# Listed under no area but clearly outside the city.
+FAR_AWAY_VENUES = {"Bethel Woods", "Daryl's House", "Tarrytown Music Hall"}
+
+# doNYC venue title -> the name this site already uses for it.
+VENUE_ALIASES = {"Bowery Palace": "Bowery Electric", "Film Society of Lincoln Center": "Film at Lincoln Center",
+                 "Avant Gardner": "Pacha NYC", "Gramercy Theatre": "The Gramercy Theatre"}
+
+
+def _borough_for(raw: dict):
+    """'Brooklyn' / 'Manhattan' / 'Queens'..., '' if unknown, or None to drop."""
+    area = raw.get("area") or ""
+    if area in OUTER_BOROUGHS:
+        return "Bronx" if area == "The Bronx" else area
+    if area in MANHATTAN_AREAS:
+        return "Manhattan"
+    if not area:
+        return None if raw.get("venue") in FAR_AWAY_VENUES else ""
+    return None  # New Jersey, Long Island, Westchester...
+
+
+def scrape_city(days: int = CITY_DAYS) -> list[Event]:
+    events, dropped = [], 0
+    today = datetime.now(NYC).date()
+    for offset in range(days):
+        day = today + timedelta(days=offset)
+        try:
+            raws = fetch_listing(f"events/music/{day.year}/{day.month}/{day.day}")
+        except Exception as e:
+            print(f"[donyc] city listing failed for {day}: {e}")
+            continue
+        for r in raws:
+            borough = _borough_for(r)
+            if borough is None or not r["venue"]:
+                dropped += 1
+                continue
+            # Recurring listings repeat across days with their *first* date;
+            # only keep the ones actually happening on this day.
+            if r["local"].date() != day:
+                continue
+            ev = _to_event(r, VENUE_ALIASES.get(r["venue"], r["venue"]))
+            ev.borough, ev.neighborhood = borough, r.get("district") or ""
+            events.append(ev)
+    print(f"[donyc] city calendar: {len(events)} shows over {days} days ({dropped} outside NYC skipped)")
+    return events
+
+
 def scrape() -> list[Event]:
     all_events = []
     for venue_name, slug in VENUES.items():
@@ -130,6 +197,7 @@ def scrape() -> list[Event]:
             all_events.extend(_to_event(r, venue_name) for r in raws)
         except Exception as e:
             print(f"[donyc] failed to scrape {venue_name}: {e}")
+    all_events.extend(scrape_city())
     return all_events
 
 

@@ -53,12 +53,13 @@ QUEENS = {"TV Eye"}  # Weirfield St, Ridgewood
 
 
 def borough(venue_name: str) -> str:
-    """Borough for the filter chips. Anything not listed is in Brooklyn."""
+    """Borough for venues this file knows; "" for anything else (doNYC's
+    city-wide calendar supplies its own borough for venues not listed here)."""
     if venue_name in MANHATTAN:
         return "Manhattan"
     if venue_name in QUEENS:
         return "Queens"
-    return "Brooklyn"
+    return "Brooklyn" if venue_name in VENUE_COORDS else ""
 
 
 def distance_miles(venue_name: str) -> Optional[float]:
