@@ -229,6 +229,33 @@ def _load_seeds():
     return _seeds
 
 
+NEIGHBORHOOD_MIN = 3.0   # an artist must be "related" to your artists this many weighted times
+NEIGHBORHOOD_WEIGHT = 1.0
+_hood = None
+
+
+def _neighborhood():
+    """Your taste neighborhood: artists that keep showing up as "related" across
+    many of your artists (weighted by how much you like each). Lets us predict
+    acts that aren't close to any single favorite but sit right in the middle of
+    your overall taste."""
+    global _hood
+    if _hood is None:
+        counts, voters = {}, {}
+        for _, w, sn, srel in _load_seeds():
+            for a in srel:
+                counts[a] = counts.get(a, 0) + w
+                voters[a] = voters.get(a, 0) + 1
+        own = {sn for _, _, sn, _ in _load_seeds()}
+        # Needs at least two of your artists pointing at it, so one favorite
+        # (e.g. Bread) can't drag its whole soft-rock circle in by itself.
+        _hood = {a: c for a, c in counts.items() if c >= NEIGHBORHOOD_MIN and voters[a] >= 2}
+        for a in own:
+            _hood[a] = max(_hood.get(a, 0), 6)
+        print(f"[taste] taste neighborhood: {len(_hood)} artists")
+    return _hood
+
+
 def similar_to_your_artists(event_name: str):
     """(artist, score, [up to 3 of your artists it resembles]) for the best-
     matching act on the bill, or None if nothing clears REC_THRESHOLD."""
@@ -256,6 +283,12 @@ def similar_to_your_artists(event_name: str):
             if s:
                 why[seed] = why.get(seed, 0) + s
                 score += s
+        # Wider prediction: how much of this act's own circle sits in your
+        # taste neighborhood (counts across ALL your artists, not just one).
+        hood = _neighborhood()
+        hits = [a for a in rel if a in hood and a != cn]
+        if len(hits) >= 3:
+            score += NEIGHBORHOOD_WEIGHT * sum(min(hood[a], 6) for a in hits) / 3
         if i > 0:
             score *= OPENER_WEIGHT
         if score >= REC_THRESHOLD and (best is None or score > best[1]):
