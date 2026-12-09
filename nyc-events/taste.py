@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 
+import deezer
 import lastfm_filter
 import movie_taste
 import tmdb_filter
@@ -164,19 +165,99 @@ def is_disliked_genre(genre: str) -> bool:
     return any(g in genre_lower for g in avoid)
 
 
-def popularity_label(listeners):
-    """Rough size/popularity tier from a Last.fm listener count, for display."""
-    if listeners is None:
+def popularity_label(fans):
+    """Rough size tier from a Deezer fan count, for display. (Deezer counts run
+    ~10-20x smaller than Last.fm listeners, hence the lower cut-offs.)"""
+    if fans is None:
         return None
-    if listeners < 2_000:
+    if fans < 500:
         return "Just starting out"
-    if listeners < 20_000:
+    if fans < 5_000:
         return "Building a following"
-    if listeners < 150_000:
+    if fans < 50_000:
         return "Well-established"
-    if listeners < 1_000_000:
+    if fans < 500_000:
         return "Well-known"
     return "Major artist"
+
+
+# --- Recommendations: "people who like your artists also like this one" ----
+# Each artist in taste_profile.json is a seed. Deezer gives every artist ~20
+# related artists. A show is recommended when its artist is related to your
+# seeds — directly (it's on a seed's list, or a seed is on its list) or
+# indirectly (it shares 2+ related artists with a seed: Rhye and Charlotte
+# Day Wilson are both "related" to Arlo Parks and Jordan Rakei).
+SEED_WEIGHTS = {
+    "loved_artists": 3,
+    "exploring_rockier_alt": 2,
+    "casually_liked": 2,
+    "throwback_alt_reference_points": 1,
+}
+REC_THRESHOLD = 3     # one shared-neighbor pair with a loved artist is enough
+STRONG_REC = 20       # several of your artists point at it (top ~third of picks)
+LOW_PROFILE_FANS = 150
+_seeds = None
+
+
+def _load_seeds():
+    """[(display_name, weight, normalized_name, related_set)] for every
+    artist in your taste profile (looked up once, then cached)."""
+    global _seeds
+    if _seeds is None:
+        profile = _load_profile()
+        _seeds = []
+        for key, weight in SEED_WEIGHTS.items():
+            for name in profile.get(key, []):
+                lookup = lastfm_filter.ARTIST_NAME_OVERRIDES.get(name.lower(), name)
+                rel = set(deezer.related(lookup))
+                if rel:
+                    _seeds.append((name, weight, deezer.norm(lookup), rel))
+        print(f"[taste] {len(_seeds)} of your artists have Deezer related-artist data")
+    return _seeds
+
+
+def similar_to_your_artists(event_name: str):
+    """(artist, score, [up to 3 of your artists it resembles]) for the best-
+    matching act on the bill, or None if nothing clears REC_THRESHOLD."""
+    seeds = _load_seeds()
+    best = None
+    for cand in split_artists(event_name)[:3]:
+        if not deezer.find_artist(cand):
+            continue
+        cn = deezer.norm(cand)
+        rel = set(deezer.related(cand))
+        score, why = 0.0, {}
+        for seed, w, sn, srel in seeds:
+            if sn == cn:
+                continue
+            s = 0.0
+            if cn in srel:
+                s += 2 * w
+            if sn in rel:
+                s += 2 * w
+            overlap = len(rel & srel)
+            if overlap >= 2:
+                s += w * overlap * 0.5
+            if s:
+                why[seed] = why.get(seed, 0) + s
+                score += s
+        if score >= REC_THRESHOLD and (best is None or score > best[1]):
+            top = sorted(why, key=lambda a: -why[a])[:3]
+            best = (cand, round(score, 1), top)
+    return best
+
+
+CLUB_NIGHT = re.compile(r"\bdj\b|\bdjs\b|dj set|\bb2b\b|all night long|open to close|"
+                        r"\bextended set\b|\brave\b|\btechno\b|\bhouse music\b", re.I)
+
+
+def is_club_night(event_dict: dict) -> bool:
+    """DJ / club nights (the one kind of electronic you've said you skip).
+    Uses the listing's own wording and doNYC's "DJ / Parties" category —
+    not the broad "Electronic / Dance" label, which also covers acts like
+    Rhye or Bjork."""
+    genre = (event_dict.get("genre") or "").lower()
+    return "dj / parties" in genre or bool(CLUB_NIGHT.search(event_dict.get("name", "")))
 
 
 def movie_reach_label(vote_count):
@@ -235,50 +316,36 @@ def annotate(event_dict: dict) -> dict:
 
     tier, artist = taste_match(event_dict["name"])
     vibe_note = _load_vibes().get(artist) if artist else None
-    genre_match_tags = None
-    genre_match_score = None
-    similar_artists = None
+    because = None
+    rec_score = None
 
     if tier is None:
-        genre_artist, tags, score, sim_artists = genre_similarity_match(event_dict["name"])
-        if genre_artist:
-            tier = "genre_match"
-            artist = genre_artist
-            genre_match_tags = tags
-            genre_match_score = score
-            similar_artists = sim_artists
-            # No vibe_note here on purpose: genre tags now show inline on the
-            # compact card (no click needed), and "Similar to ..." lives in
-            # the expanded detail panel only, per user preference.
+        rec = similar_to_your_artists(event_dict["name"])
+        if rec:
+            artist, rec_score, because = rec
+            tier = "similar"
+
+    headliner = artist or (candidates[0] if candidates else event_dict["name"])
+    fan_count = deezer.fans(headliner)
 
     event_dict["taste_flag"] = tier
     event_dict["matched_artist"] = artist
-    event_dict["genre_match_tags"] = genre_match_tags
-    event_dict["genre_match_score"] = genre_match_score
-    event_dict["similar_artists"] = similar_artists
-
-    # Popularity/size info for display on every concert, not just unmatched ones.
-    headliner = artist or (split_artists(event_dict["name"]) or [event_dict["name"]])[0]
-    listeners = lastfm_filter.get_artist_listeners(headliner) if lastfm_filter.is_configured() else None
-    event_dict["artist_listeners"] = listeners
-    event_dict["artist_popularity"] = popularity_label(listeners)
-    if not genre_match_tags:
-        event_dict["artist_tags"] = lastfm_filter.get_artist_tags(headliner) if lastfm_filter.is_configured() else None
-    else:
-        event_dict["artist_tags"] = genre_match_tags
+    event_dict["similar_artists"] = because      # your artists this one resembles
+    event_dict["rec_score"] = rec_score
+    event_dict["rec_strength"] = ("strong" if rec_score and rec_score >= STRONG_REC
+                                  else "some" if rec_score else None)
+    event_dict["artist_listeners"] = fan_count   # Deezer fans (kept old key for the page)
+    event_dict["artist_popularity"] = popularity_label(fan_count)
+    event_dict["artist_tags"] = None
+    event_dict["genre_match_tags"] = None
+    event_dict["genre_match_score"] = None
     event_dict["vibe_note"] = vibe_note
     event_dict["movie_taste_flag"] = None
     event_dict["movie_rating"] = None
 
-    # Size filter applies to genre_match too (an algorithmic guess about an
-    # unfamiliar act) — only skip it for artists explicitly in your taste
-    # lists, where you already know you like them regardless of how small
-    # they are.
-    low_profile = False
-    if tier is None or tier == "genre_match":
-        threshold = profile.get("min_monthly_listeners", 8000)
-        low_profile = is_low_profile(event_dict["name"], threshold)
-    event_dict["low_profile"] = low_profile
-
-    event_dict["genre_dislike"] = tier is None and is_disliked_genre(event_dict.get("genre", ""))
+    # Hide only tiny unknown acts that also aren't a taste match — explicit
+    # favorites and "similar" recs always show, however small.
+    event_dict["low_profile"] = (tier is None and fan_count is not None
+                                 and fan_count < LOW_PROFILE_FANS)
+    event_dict["genre_dislike"] = tier is None and is_club_night(event_dict)
     return event_dict

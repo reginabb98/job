@@ -32,6 +32,14 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # Keep artist lookups (Deezer fans + related artists) between daily runs
+      # so each artist is only looked up once, not every morning.
+      - uses: actions/cache@v4
+        with:
+          path: nyc-events/data/deezer_cache.json
+          key: deezer-${{ github.run_id }}
+          restore-keys: deezer-
+
       - name: Scrape venues and build the taste-matched feed
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}

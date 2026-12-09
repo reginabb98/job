@@ -60,12 +60,15 @@ Then open http://127.0.0.1:8124.
   Bowery Electric, Webster Hall, Brooklyn Paramount, Irving Plaza, The
   Gramercy Theatre, Pacha NYC), Metrograph, Film
   Forum, IFC Center, Nitehawk), each returning a list of `scrapers.base.Event`.
+- `scrapers/donyc.py` also reads doNYC's whole-city music calendar for the
+  next 14 days (~170 venues), so shows anywhere in NYC can become recs.
 - `run.py` — runs every scraper, de-dupes, annotates each event via `taste.py`
   and `movie_taste.py`, ranks by distance/transit via `venues.py`, writes
   `data/events.json`.
-- `taste.py` — concert-side matching: explicit artist lists, then Last.fm
-  genre-tag similarity against your loved artists, plus a "low profile"
-  filter using Last.fm listener counts.
+- `taste.py` — concert-side matching: explicit artist lists, then "similar to
+  your artists" recs from Deezer's related-artists data (`deezer.py`, free, no
+  key), plus a "tiny unknown act" filter from Deezer fan counts. (Last.fm put
+  artist lookups behind a paid plan in Dec 2026, so it's no longer used.)
 - `movie_taste.py` — movie-side matching against your Letterboxd history,
   plus TMDb genre-affinity discovery for films you haven't rated.
 - `lastfm_filter.py` / `tmdb_filter.py` — API clients with on-disk caching
