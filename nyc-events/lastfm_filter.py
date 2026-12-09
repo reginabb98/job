@@ -23,8 +23,9 @@ _cache = None
 
 # Last.fm error codes that mean the API key itself is unusable right now
 # (https://www.last.fm/api/errorcodes): 10 invalid key, 26 suspended key,
-# 29 rate limit exceeded. Once we see one, skip every remaining lookup.
-FATAL_ERRORS = {10, 26, 29}
+# 29 rate limit exceeded, 33 "Pro Required" (since Dec 2026 artist.getinfo
+# needs a paid Last.fm Pro subscription). Once we see one, skip the rest.
+FATAL_ERRORS = {10, 26, 29, 33}
 _disabled_reason = None
 MAX_BLOCKED_IN_A_ROW = 5
 _consecutive_blocked = 0
@@ -103,7 +104,8 @@ def _get_artist_info(artist_name: str):
             _disabled_reason = f"error {err}: {data.get('message', 'no message')}"
             print(f"[lastfm] DISABLED for this run — {_disabled_reason}. "
                   "Concerts will have no Last.fm tags/taste matches until the "
-                  "LASTFM_API_KEY secret is replaced with a working key.")
+                  "LASTFM_API_KEY secret is replaced with a working key "
+                  "(error 33 = the key owner needs a Last.fm Pro subscription).")
             return None
         global _consecutive_blocked
         if resp.status_code in (403, 429):
