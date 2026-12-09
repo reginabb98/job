@@ -322,6 +322,79 @@
   .tagchip { display: inline-block; padding: 1px 8px; margin: 2px 4px 2px 0; border-radius: 999px; border: 1px solid var(--line); font-size: 11.5px; }
 
   .empty { color: var(--dim); padding: 50px 10px; text-align: center; line-height: 1.6; }
+
+  /* ---------- week calendar ---------- */
+  body.week main { max-width: none; padding: 4px 0 80px; }
+  body.week .day-strip { display: none; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg button { background: none; border: 0; color: var(--dim); font-size: 13px; padding: 7px 13px; cursor: pointer; }
+  .seg button.on { background: var(--text); color: var(--bg); font-weight: 600; }
+  .cal-wrap { position: relative; }
+  .cal {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 16px;
+    padding: 6px 16px 20px;
+    gap: 12px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .cal::-webkit-scrollbar { display: none; }
+  .col {
+    flex: 0 0 72vw;
+    max-width: 290px;
+    scroll-snap-align: start;
+    min-width: 0;
+  }
+  @media (min-width: 900px) { .col { flex-basis: 250px; } }
+  .col-head {
+    border-bottom: 2px solid var(--line);
+    padding: 0 2px 8px;
+    margin-bottom: 8px;
+    display: flex; align-items: baseline; gap: 8px;
+    position: sticky; top: 0;
+  }
+  .col-head .wd { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  .col-head .dt { font-family: "Fraunces", Georgia, serif; font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
+  .col-head .ct { margin-left: auto; font-size: 12px; color: var(--faint); }
+  .col.today .col-head { border-color: var(--accent); }
+  .col.today .wd, .col.today .dt { color: var(--accent); }
+  .col-empty { color: var(--faint); font-size: 13px; padding: 14px 4px; }
+  .cal-item {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-raised);
+    margin-bottom: 8px;
+  }
+  .cal-item > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: block; }
+  .cal-item > summary::-webkit-details-marker { display: none; }
+  .cal-item .ci-time { font-size: 12px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
+  .cal-item .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .cal-item.rec { border-color: rgba(255,143,107,.45); }
+  .cal-item.rec .dot { background: var(--accent); }
+  .cal-item.mine { border-color: rgba(242,189,82,.6); background: var(--gold-soft); }
+  .cal-item.mine .dot { background: var(--gold); }
+  .cal-item.movie .dot { background: var(--movie); }
+  .cal-item.plain { background: none; }
+  .cal-item .ci-name { font-weight: 600; font-size: 15px; line-height: 1.25; margin-top: 3px; overflow-wrap: anywhere; }
+  .cal-item.plain .ci-name { font-weight: 500; font-size: 14px; }
+  .cal-item .ci-where { font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .cal-item .why { font-size: 12px; margin-top: 5px; }
+  .cal-item .ci-main { display: flex; gap: 10px; align-items: flex-start; }
+  .cal-item .ci-text { flex: 1; min-width: 0; }
+  .cal-item .ci-img { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; flex: none; margin-top: 4px; background: var(--bg-hover); }
+  .cal-item .ci-acts { margin-left: auto; display: flex; gap: 2px; }
+  .cal-item .ci-acts .icon-btn { width: 28px; height: 28px; font-size: 14px; }
+  .cal-item .detail { padding: 0 12px 12px; }
+  .col-more > summary { list-style: none; cursor: pointer; color: var(--dim); font-size: 13px; padding: 8px 4px; }
+  .col-more > summary::-webkit-details-marker { display: none; }
+  .col-more[open] > summary { color: var(--text); }
+  .cal-nav { display: none; }
+  @media (min-width: 700px) {
+    .cal-nav { display: flex; gap: 6px; justify-content: flex-end; max-width: none; padding: 0 16px 6px; }
+    .cal-nav button { background: var(--bg-raised); border: 1px solid var(--line); color: var(--text); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 16px; }
+  }
   .more-btn {
     display: block;
     width: 100%;
@@ -393,6 +466,7 @@ let movieCutoff = store.get("nyc-events-movie-cutoff", 960);
 let going = new Set(store.get("nyc-events-going", []));
 let hidden = new Set(store.get("nyc-events-dismissed", []));
 let showHidden = false;
+let view = store.get("nyc-events-view", "week");   // "week" calendar or "list"
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -485,9 +559,12 @@ function render() {
   renderTabs();
   renderDays(list);
   renderToolbar();
+  const weekMode = view === "week" && !sortNearest;
+  document.body.classList.toggle("week", weekMode);
+  const main = document.getElementById("main");
+  if (weekMode) { main.innerHTML = weekHtml(list); wireWeek(); return; }
   if (day) list = list.filter(e => e.date === day);
 
-  const main = document.getElementById("main");
   if (!list.length) { main.innerHTML = `<div class="empty">${emptyMessage()}</div>`; return; }
 
   if (sortNearest) {
@@ -505,6 +582,69 @@ function render() {
   main.innerHTML = html;
   const more = document.getElementById("more");
   if (more) more.onclick = () => { daysShown += 7; render(); };
+}
+
+// ---------------------------------------------------------------------------
+// Week calendar: one column per day, swipe sideways
+// ---------------------------------------------------------------------------
+const CAL_DAYS = 14;
+let calScroll = 0;
+
+function weekHtml(list) {
+  const byDay = {};
+  for (const e of list) (byDay[e.date] ||= []).push(e);
+  const t = today();
+  let cols = "";
+  for (let i = 0; i < CAL_DAYS; i++) {
+    const ds = addDays(t, i);
+    const evs = (byDay[ds] || []).sort((a, b) => (a.time_minutes ?? 9999) - (b.time_minutes ?? 9999));
+    const wd = i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(ds + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" });
+    const dt = new Date(ds + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    let body;
+    if (!evs.length) body = `<div class="col-empty">${tab === "foryou" ? "No picks" : "Nothing"}</div>`;
+    else if (tab === "concert" && !picksOnly) {
+      const picks = evs.filter(isRec), rest = evs.filter(e => !isRec(e));
+      body = picks.map(calItemHtml).join("") +
+        (rest.length ? `<details class="col-more"${picks.length ? "" : " open"}><summary>${picks.length ? `+ ${rest.length} more show${rest.length === 1 ? "" : "s"}` : `${rest.length} show${rest.length === 1 ? "" : "s"}`}</summary>${rest.map(calItemHtml).join("")}</details>` : "");
+      if (!picks.length && !rest.length) body = `<div class="col-empty">Nothing</div>`;
+    } else body = evs.map(calItemHtml).join("");
+    const nPicks = evs.filter(isRec).length;
+    const ct = tab === "concert" ? (nPicks ? `★ ${nPicks}` : "") : evs.length ? `${evs.length}` : "";
+    cols += `<section class="col${i === 0 ? " today" : ""}" data-date="${ds}">
+      <div class="col-head"><span class="wd">${wd}</span><span class="dt">${dt}</span><span class="ct">${ct}</span></div>
+      ${body}
+    </section>`;
+  }
+  return `<div class="cal-nav"><button id="cal-prev" aria-label="Earlier">‹</button><button id="cal-next" aria-label="Later">›</button></div>
+    <div class="cal-wrap"><div class="cal" id="cal">${cols}</div></div>`;
+}
+
+function calItemHtml(e) {
+  const mine = isMine(e), rec = isRec(e);
+  const cls = ["cal-item", mine ? "mine" : rec ? "rec" : "plain", e.type === "movie" ? "movie" : ""].join(" ");
+  const why = rec ? whyText(e) : "";
+  const img = rec && tab !== "going" ? imageOf(e) : null;
+  return `<details class="${cls}">
+    <summary>
+      <div class="ci-time"><span class="dot"></span>${esc(e.time || "")}<span class="ci-acts">${actionsHtml(e)}</span></div>
+      <div class="ci-main"><div class="ci-text">
+        <div class="ci-name">${esc(displayName(e))}</div>
+        <div class="ci-where">${whereText(e)}</div>
+        ${why ? `<div class="why${mine ? " gold" : ""}">${why}</div>` : ""}
+      </div>${img ? `<img class="ci-img" src="${esc(img)}" loading="lazy" alt="" onerror="this.remove()">` : ""}</div>
+    </summary>
+    ${detailHtml(e)}
+  </details>`;
+}
+
+function wireWeek() {
+  const cal = document.getElementById("cal");
+  if (!cal) return;
+  cal.scrollLeft = calScroll;
+  cal.addEventListener("scroll", () => { calScroll = cal.scrollLeft; }, { passive: true });
+  const step = () => (cal.querySelector(".col")?.offsetWidth || 250) + 12;
+  document.getElementById("cal-prev").onclick = () => cal.scrollBy({ left: -step() * 3, behavior: "smooth" });
+  document.getElementById("cal-next").onclick = () => cal.scrollBy({ left: step() * 3, behavior: "smooth" });
 }
 
 function emptyMessage() {
@@ -650,17 +790,20 @@ function renderDays(list) {
 
 function renderToolbar() {
   const bits = [];
+  bits.push(`<span class="seg"><button class="${view === "week" ? "on" : ""}" id="v-week">Calendar</button><button class="${view === "list" ? "on" : ""}" id="v-list">List</button></span>`);
   if (tab === "concert") bits.push(`<button class="pill${picksOnly ? " on" : ""}" id="t-picks">★ Picks only</button>`);
   if (tab === "movie" || tab === "foryou") {
     bits.push(`<select class="pill" id="t-cutoff">${MOVIE_CUTOFFS.map(([l, m]) => `<option value="${m}"${m === movieCutoff ? " selected" : ""}>🎬 ${l}</option>`).join("")}</select>`);
   }
-  bits.push(`<button class="pill${sortNearest ? " on" : ""}" id="t-near">Closest first</button>`);
+  if (view === "list") bits.push(`<button class="pill${sortNearest ? " on" : ""}" id="t-near">Closest first</button>`);
   const nActive = venueFilter.size + boroughFilter.size + (showSmall ? 1 : 0) + (showClub ? 1 : 0) + (showHidden ? 1 : 0);
   bits.push(`<button class="pill ghost${nActive ? " on" : ""}" id="t-more">Filters${nActive ? ` · ${nActive}` : ""}</button>`);
   document.getElementById("toolbar").innerHTML = bits.join("");
 
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el[el.tagName === "SELECT" ? "onchange" : "onclick"] = fn; };
   on("t-picks", () => { picksOnly = !picksOnly; render(); });
+  on("v-week", () => { view = "week"; sortNearest = false; store.set("nyc-events-view", view); render(); });
+  on("v-list", () => { view = "list"; store.set("nyc-events-view", view); render(); });
   on("t-near", () => { sortNearest = !sortNearest; render(); });
   on("t-cutoff", ev => { movieCutoff = +ev.target.value; store.set("nyc-events-movie-cutoff", movieCutoff); render(); });
   on("t-more", () => { document.getElementById("filters-panel").classList.toggle("open"); renderFilters(); });
