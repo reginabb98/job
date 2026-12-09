@@ -193,9 +193,20 @@ SEED_WEIGHTS = {
     "casually_liked": 2,
     "throwback_alt_reference_points": 1,
 }
-REC_THRESHOLD = 3     # one shared-neighbor pair with a loved artist is enough
+REC_THRESHOLD = 5     # one thin link (e.g. a single shared neighbor) isn't enough
 STRONG_REC = 20       # several of your artists point at it (top ~third of picks)
 LOW_PROFILE_FANS = 150
+OPENER_WEIGHT = 0.7   # a match on the 2nd/3rd act counts for less than the headliner
+
+# Taste-profile names that Deezer resolves to the wrong act (checked by hand):
+# "GIFT" -> The Gift (Portuguese pop), "Inside Out" -> 1990 hardcore band.
+SEED_SKIP = {"gift", "insideout"}
+
+# Bits of listing text that look like artist names but aren't
+# ("Friends & Family: An R&B Night", "X and special guests").
+NOT_ARTISTS = {"family", "friends", "guests", "specialguests", "specialguest", "more",
+               "tba", "tbd", "andmore", "live", "dj", "djs", "band", "hosts", "host",
+               "residents", "lineup", "openers", "opener", "allages", "soldout"}
 _seeds = None
 
 
@@ -208,6 +219,8 @@ def _load_seeds():
         _seeds = []
         for key, weight in SEED_WEIGHTS.items():
             for name in profile.get(key, []):
+                if deezer.norm(name) in SEED_SKIP:
+                    continue
                 lookup = lastfm_filter.ARTIST_NAME_OVERRIDES.get(name.lower(), name)
                 rel = set(deezer.related(lookup))
                 if rel:
@@ -221,10 +234,12 @@ def similar_to_your_artists(event_name: str):
     matching act on the bill, or None if nothing clears REC_THRESHOLD."""
     seeds = _load_seeds()
     best = None
-    for cand in split_artists(event_name)[:3]:
+    for i, cand in enumerate(split_artists(event_name)[:3]):
+        cn = deezer.norm(cand)
+        if cn in NOT_ARTISTS or (i > 0 and len(cn) < 4):
+            continue
         if not deezer.find_artist(cand):
             continue
-        cn = deezer.norm(cand)
         rel = set(deezer.related(cand))
         score, why = 0.0, {}
         for seed, w, sn, srel in seeds:
@@ -241,6 +256,8 @@ def similar_to_your_artists(event_name: str):
             if s:
                 why[seed] = why.get(seed, 0) + s
                 score += s
+        if i > 0:
+            score *= OPENER_WEIGHT
         if score >= REC_THRESHOLD and (best is None or score > best[1]):
             top = sorted(why, key=lambda a: -why[a])[:3]
             best = (cand, round(score, 1), top)
@@ -251,13 +268,22 @@ CLUB_NIGHT = re.compile(r"\bdj\b|\bdjs\b|dj set|\bb2b\b|all night long|open to c
                         r"\bextended set\b|\brave\b|\btechno\b|\bhouse music\b", re.I)
 
 
+CLUB_VENUES = {"Pacha NYC", "Nowadays", "Good Room", "House of Yes", "Superior Ingredients",
+               "Basement", "Bossa Nova Civic Club", "Jupiter Disco", "Mansions", "Silo Brooklyn",
+               "SILO Brooklyn", "The Brooklyn Mirage", "Le Bain @ The Standard Hotel"}
+
+
 def is_club_night(event_dict: dict) -> bool:
     """DJ / club nights (the one kind of electronic you've said you skip).
     Uses the listing's own wording and doNYC's "DJ / Parties" category —
     not the broad "Electronic / Dance" label, which also covers acts like
     Rhye or Bjork."""
     genre = (event_dict.get("genre") or "").lower()
-    return "dj / parties" in genre or bool(CLUB_NIGHT.search(event_dict.get("name", "")))
+    if "dj / parties" in genre or CLUB_NIGHT.search(event_dict.get("name", "")):
+        return True
+    # Dance clubs: an "electronic" booking there is a DJ, even when the listing
+    # just says "Shimza & Co".
+    return event_dict.get("venue") in CLUB_VENUES and "electronic" in genre
 
 
 def movie_reach_label(vote_count):
@@ -319,7 +345,10 @@ def annotate(event_dict: dict) -> dict:
     because = None
     rec_score = None
 
-    if tier is None:
+    # DJ / club nights never become "similar" picks (an artist you listed
+    # yourself still shows up, even if it's a DJ set).
+    club = is_club_night(event_dict)
+    if tier is None and not club:
         rec = similar_to_your_artists(event_dict["name"])
         if rec:
             artist, rec_score, because = rec
@@ -347,5 +376,5 @@ def annotate(event_dict: dict) -> dict:
     # favorites and "similar" recs always show, however small.
     event_dict["low_profile"] = (tier is None and fan_count is not None
                                  and fan_count < LOW_PROFILE_FANS)
-    event_dict["genre_dislike"] = tier is None and is_club_night(event_dict)
+    event_dict["genre_dislike"] = tier is None and club
     return event_dict
