@@ -1399,6 +1399,10 @@ The rows in `scripts/seed_from_gmail_scan.py` came from exactly that:
   (Manager, Content Designer (Kiehl's)) — flipped Applied → Rejected;
   the req itself was closed ("business needs ... have evolved"), not
   a candidate-specific decline.
+- **2026-12-14 (evening rescan)** — 1 update, no new rows. Substack —
+  flipped Applied → Rejected and filled in the previously-unknown role
+  (Creative Strategist, Brand Partnerships), both confirmed by Ashby's
+  rejection auto-reply ("we recently filled this role").
 
 LinkedIn's own "job alert" and "jobs similar to" emails were excluded from
 every scan since those are recommendations, not applications you submitted.

@@ -1412,6 +1412,10 @@ Scan history:
     (Manager, Content Designer (Kiehl's)) -- flipped Applied ->
     Rejected; the req itself was closed ("business needs ... have
     evolved"), not a candidate-specific decline.
+  - 2026-12-14 (evening rescan): 1 update, no new rows. Substack --
+    flipped Applied -> Rejected and filled in the previously-unknown
+    role (Creative Strategist, Brand Partnerships), both confirmed by
+    Ashby's rejection auto-reply ("we recently filled this role").
 
 Run `python scripts/seed_from_gmail_scan.py` once against an empty
 applications table; it will not create duplicates on repeat runs.
@@ -5173,15 +5177,16 @@ SEED_ROWS = [
     },
     {
         "company": "Substack",
-        "position": "Unspecified role",
-        "status": "Applied",
+        "position": "Creative Strategist, Brand Partnerships",
+        "status": "Rejected",
         "applied_date": "2026-10-21",
         "source": "Ashby",
-        "notes": "Generic Ashby confirmation (\"We're on it!\") didn't name the role.",
+        "notes": "Generic Ashby confirmation (\"We're on it!\") didn't name the role. Rejected 2026-12-14: "
+                 "Ashby auto-reply confirmed the role as Creative Strategist, Brand Partnerships -- "
+                 "\"we recently filled this role and will not move forward with additional applicants "
+                 "at this time.\"",
         "job_fit": "Unknown",
-        "job_fit_notes": "Couldn't confirm which role this was for. Substack's only confirmed open design "
-                         "listing found was a Product Designer role (hybrid NY/SF, 3+ yrs, $150K-$215K) -- not "
-                         "guessing whether that's the one applied to.",
+        "job_fit_notes": "Role confirmed via rejection as Creative Strategist, Brand Partnerships.",
     },
     {
         "company": "Gretel",
