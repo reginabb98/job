@@ -1403,6 +1403,9 @@ The rows in `scripts/seed_from_gmail_scan.py` came from exactly that:
   flipped Applied → Rejected and filled in the previously-unknown role
   (Creative Strategist, Brand Partnerships), both confirmed by Ashby's
   rejection auto-reply ("we recently filled this role").
+- **2026-12-20 (midday rescan)** — 1 update, no new rows. iHeartMedia —
+  flipped Applied → Rejected (Graphic Designer, Req39497), via a generic
+  Workday decline email with no feedback given.
 
 LinkedIn's own "job alert" and "jobs similar to" emails were excluded from
 every scan since those are recommendations, not applications you submitted.

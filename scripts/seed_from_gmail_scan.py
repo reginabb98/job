@@ -1416,6 +1416,9 @@ Scan history:
     flipped Applied -> Rejected and filled in the previously-unknown
     role (Creative Strategist, Brand Partnerships), both confirmed by
     Ashby's rejection auto-reply ("we recently filled this role").
+  - 2026-12-20 (midday rescan): 1 update, no new rows. iHeartMedia --
+    flipped Applied -> Rejected (Graphic Designer, Req39497), via a
+    generic Workday decline email with no feedback given.
 
 Run `python scripts/seed_from_gmail_scan.py` once against an empty
 applications table; it will not create duplicates on repeat runs.
@@ -5136,11 +5139,12 @@ SEED_ROWS = [
     {
         "company": "iHeartMedia",
         "position": "Graphic Designer",
-        "status": "Applied",
+        "status": "Rejected",
         "applied_date": "2026-10-20",
         "source": "Workday",
         "notes": "Confirmed via Workday's auto-reply, which named the req (Req39497 - Graphic Designer) but the "
-                 "exact req's requirements couldn't be matched to a specific public posting.",
+                 "exact req's requirements couldn't be matched to a specific public posting. Rejected 2026-12-20 "
+                 "via generic Workday decline email (\"thanks you for your time\") -- no feedback given.",
         "job_fit": "Fair",
         "job_fit_notes": "Other iHeartMedia Graphic Designer postings found (not confirmed to be this exact "
                          "req) describe a mid-level, lower-paying NYC role ($52K-65K) focused on presentations, "
